@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v27</title>
+    <title>According to Paragraph 4 · Guided Tutorial v28</title>
     <style>
       :root {
         color-scheme: light;
@@ -897,6 +897,7 @@
       .board-commit:focus-visible {
         outline-offset: 3px;
       }
+      .warp-target { stroke: #6536a8; stroke-width: 4; }
       .reserve-chip {
         flex: none;
         padding: 4px 7px;
@@ -1254,9 +1255,9 @@
               id="reserve"
               class="reserve-chip"
               hidden
-              aria-label="Brug budgetreserve, 2 MP"
+              aria-label="Vælg destination for warp"
             >
-              +2 MP<small>Reserve</small>
+              ↯ Warp<small>0 MP</small>
             </button>
           </div>
           <div class="handpanel" id="handpanel">
@@ -1401,9 +1402,9 @@
           </li>
           <li>
             Den sorte brik kan ikke krydses og giver 0 MP ved placering. Til
-            gengæld får holdet én fælles budgetreserve (+2 MP), som kan indløses
-            én gang i en senere turs bevægelsesfase, også ved 0 MP. Den må ikke
-            bruges på placeringsrunden.
+            gengæld får holdet én fælles warp. I bevægelsesfasen på en senere tur
+            kan I én gang flytte postbuddet gratis til en anden placeret, farvet
+            brik. Startfeltet er undtaget. Warp kan bruges ved 0 MP.
           </li>
           <li>
             Afslut turen med pilen samme sted som fluebenet. Ubrugte MP
@@ -1613,14 +1614,20 @@
       function black(t) {
         return !!t && t.e.every((e) => e === 3);
       }
-      function canReserve() {
+      let choosingWarp = false;
+      function canWarp() {
         return reserveTurn >= 0 && turn > reserveTurn && turn < 36;
       }
-      function redeemReserve(p) {
-        if (!canReserve()) return false;
+      function warpDestination(k) {
+        return k !== pos && k !== "0,0" && !!B[k] && !black(B[k]);
+      }
+      function useWarp(k, p) {
+        if (!canWarp() || !warpDestination(k)) return false;
         reserveTurn = -2;
-        moves += 2;
-        add(actor(p) + " brugte budgetreserven (+2 MP).");
+        choosingWarp = false;
+        pos = k;
+        trail = [k];
+        add(actor(p) + " brugte warp til " + label(B[k]) + " (0 MP).");
         return true;
       }
       function place(k, p, i, r) {
@@ -1633,7 +1640,7 @@
         add(actor(p) + " lagde " + label(t) + " · " + n + " MP.");
         if (black(t)) {
           reserveTurn = turn;
-          add("Budgetreserve optjent: +2 MP fra næste tur.");
+          add("Warp optjent: klar fra næste tur.");
         }
         return n;
       }
@@ -1647,7 +1654,7 @@
               : t.type === "t"
                 ? "Teleporter " + "ABC"[t.c]
                 : black(t)
-                  ? "Budgetreserve"
+                  ? "Warp"
                   : new Set(t.e).size === 3
                     ? "Trefarvet kontor"
                     : "Kontor";
@@ -2174,18 +2181,7 @@
         for (let c of cs) {
           let ng = extend9(g, c),
             plan = plan9(ng, c.n),
-            spendReserve = false,
             planValue = plan.v;
-          if (canReserve()) {
-            let extra = plan9(ng, c.n + 2),
-              cost = turn === 35 ? 0 : turn >= 29 ? Q18[6] * 0.375 : Q18[6];
-            if (extra.used > c.n && (extra.deliveries > plan.deliveries ||
-              (extra.deliveries === plan.deliveries && extra.v - cost > planValue + 1e-8))) {
-              plan = extra;
-              planValue = extra.v - cost;
-              spendReserve = true;
-            }
-          }
           let v =
             planValue +
             c.n * W9[0] +
@@ -2203,8 +2199,25 @@
               n: c.n,
               plan,
               v,
-              spendReserve,
             };
+        }
+        return best;
+      }
+      function chooseBotWarp(plan) {
+        if (!canWarp()) return { plan, destination: null };
+        const graph = board9();
+        const cost = turn === 35 ? 0 : turn >= 29 ? Q18[6] * 0.375 : Q18[6];
+        let best = { plan, destination: null };
+        for (const i of graph.vs) {
+          const destination = keys[i];
+          if (!warpDestination(destination)) continue;
+          const candidate = plan9({ ...graph, at: i }, moves);
+          const bestValue = best.plan.v - (best.destination ? cost : 0);
+          if (candidate.deliveries > best.plan.deliveries ||
+              (candidate.deliveries === best.plan.deliveries &&
+                candidate.v - cost > bestValue + 1e-8)) {
+            best = { plan: candidate, destination };
+          }
         }
         return best;
       }
@@ -2220,8 +2233,10 @@
         let best = chooseTurn9(p);
         if (!best) return null;
         place(best.k, p, best.i, best.r);
-        if (best.spendReserve && !redeemReserve(p))
-          throw Error("invalid reserve");
+        const warp = chooseBotWarp(best.plan);
+        best.plan = warp.plan;
+        if (warp.destination && !useWarp(warp.destination, p))
+          throw Error("invalid warp");
         for (let action of best.plan.path) {
           if (action === "handle") {
             if (!handle(p)) throw Error("invalid handle");
@@ -2419,6 +2434,7 @@
         kind = "bot",
       ) {
         session++;
+        choosingWarp = false;
         hasGame = true;
         playMode = kind;
         active = kind === "local" ? first : 0;
@@ -2496,6 +2512,7 @@
       }
       function endHuman() {
         if (!playerTurn() || phase !== "move" || swapping) return;
+        choosingWarp = false;
         refill(active);
         turn++;
         moves = 0;
@@ -2531,14 +2548,20 @@
         }
         let t = H[1][best.i];
         place(best.k, 1, best.i, best.r);
-        if (best.spendReserve && !redeemReserve(1))
-          throw Error("Ugyldig budgetreserve");
+        const warp = chooseBotWarp(best.plan);
         botMessage =
           "Placerede " + label(t).toLowerCase() + " · " + moves + " MP";
         render();
         await pause(500);
         if (run !== session) return;
-        for (let action of best.plan.path) {
+        if (warp.destination) {
+          if (!useWarp(warp.destination, 1)) throw Error("Ugyldig warp");
+          botMessage = "Bruger warp";
+          render();
+          await pause(350);
+          if (run !== session) return;
+        }
+        for (let action of warp.plan.path) {
           if (action === "handle") {
             let kind = handling();
             if (!handle(1)) throw Error("Ugyldig bot-handling");
@@ -2621,11 +2644,11 @@
       function renderBoard() {
         let svg = "",
           walks =
-            !locked && phase === "move" && moves > 0 && !swapping
+            !locked && phase === "move" && moves > 0 && !swapping && !choosingWarp
               ? neighbors(pos)
               : [],
           documentAction =
-            !locked && phase === "move" && moves > 0 && !swapping
+            !locked && phase === "move" && moves > 0 && !swapping && !choosingWarp
               ? handling()
               : null,
           selected = !locked && phase === "place" ? H[active][sel] : null;
@@ -2634,6 +2657,7 @@
             t = B[k],
             can = !!selected && legal(k),
             walk = walks.includes(k),
+            warp = choosingWarp && warpDestination(k),
             preview = can && target === k,
             mp = can
               ? count(k, {
@@ -2643,6 +2667,7 @@
               : 0;
           let act = k === pos && !!documentAction;
           let name = t ? label(t) : can ? `Ledigt felt, ${mp} MP` : "Tomt felt";
+          if (warp) name += " · Warp 0 MP";
           if (walk)
             name +=
               " · " +
@@ -2654,7 +2679,7 @@
               (documentAction === "pickup" ? "Hent" : "Aflever") +
               " 1 MP";
           if (preview) name += " · Tryk for at rotere";
-          svg += `<g data-k="${k}" class="${can || walk || act ? "clickable" : ""}" ${can || walk || act ? `role="button" tabindex="0" aria-label="${esc(name)}"` : ""}>`;
+          svg += `<g data-k="${k}" class="${can || walk || act || warp ? "clickable" : ""}" ${can || walk || act || warp ? `role="button" tabindex="0" aria-label="${esc(name)}"` : ""}>`;
           if (t) {
             svg += hex(
               t,
@@ -2664,6 +2689,7 @@
               k === last ? "#263c31" : "#a3a99e",
               k === last ? 2.3 : 1.1,
             );
+            if (warp) svg += `<polygon class="warp-target" points="${points(x, y, 29)}" fill="none" pointer-events="none"/>`;
             if (act) {
               svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#173c2e" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.5"/><rect x="${x - 23}" y="${y + 13}" width="46" height="15" rx="7" fill="#245b46"/><text x="${x}" y="${y + 23.5}" text-anchor="middle" font-size="9" font-weight="800" fill="white">${documentAction === "pickup" ? "HENT · 1" : "AFLEV · 1"}</text>`;
             }
@@ -2757,7 +2783,7 @@
           (capacity === 3 ? "Standard" : "Expert") +
           " · " +
           (playMode === "local" ? "Co-op" : "Bot") +
-          " · v27";
+          " · v28";
         $("handtitle").textContent = locked
           ? "Hånd skjult"
           : swapping
@@ -2823,13 +2849,12 @@
         );
         commit.title = commit.getAttribute("aria-label");
         $("reserve").hidden = locked || reserveTurn < 0 || phase === "end";
-        $("reserve").disabled = !human || phase !== "move" || !canReserve();
-        $("reserve").innerHTML = canReserve()
-          ? "+2 MP<small>Reserve</small>"
-          : "+2 MP<small>Næste tur</small>";
-        $("reserve").title = canReserve()
-          ? "Brug budgetreserven for 2 MP"
-          : "Klar fra næste tur";
+        $("reserve").disabled = !human || phase !== "move" || !canWarp() ||
+          guideActive || reprioritizeGuideActive || !keys.some(warpDestination);
+        $("reserve").innerHTML = choosingWarp
+          ? "Annullér<small>Warp</small>"
+          : canWarp() ? "↯ Warp<small>0 MP</small>" : "↯ Warp<small>Næste tur</small>";
+        $("reserve").setAttribute("aria-label", choosingWarp ? "Annullér warp" : "Vælg destination for warp");
         let action = human && phase === "move" && moves > 0 ? handling() : null;
         let title, sub, badge;
         if (locked) {
@@ -2841,22 +2866,22 @@
           title = preview ? "Bekræft din placering" : "Placér en brik";
           sub = preview
             ? (black(H[active][sel])
-                ? "0 MP · +2 MP reserve. "
+                ? "0 MP · Warp klar fra næste tur. "
                 : mp + " MP · ") +
               "Tryk på brikken for at rotere, ✓ for at placere."
             : "Vælg en håndbrik og tryk på et grønt felt.";
         } else if (phase === "move") {
           badge = "2";
-          title = swapping
+          title = choosingWarp ? "Vælg warp-destination" : swapping
             ? "Omprioritér din hånd"
             : moves
               ? "Brug dine " + moves + " MP"
               : "Ingen MP tilbage";
-          sub = swapping
+          sub = choosingWarp ? "Tryk på en lilla markeret brik. Springet koster 0 MP." : swapping
             ? "Vælg en brik og bekræft. Du kan trække samme igen."
             : !moves
-              ? canReserve()
-                ? "Brug +2 MP ved postvognen, eller afslut."
+              ? canWarp()
+                ? "Brug warp ved postvognen, eller afslut."
                 : "Tryk på pilen på brættet for at afslutte."
               : action
                 ? (action === "pickup"
@@ -2899,6 +2924,10 @@
       }
       function clickBoard(k) {
         if (!playerTurn() || $("swapDialog").open) return;
+        if (choosingWarp) {
+          if (useWarp(k, active)) { render(); save(); }
+          return;
+        }
         if (reprioritizeGuideActive && reprioritizeStep === 0) {
           showReprioritizeGuide();
           return;
@@ -2929,6 +2958,7 @@
       function openSwap(i) {
         if (
           !playerTurn() ||
+          choosingWarp ||
           phase !== "move" ||
           !canSwap(active) ||
           !H[active][i]
@@ -2984,15 +3014,9 @@
         }
       };
       $("reserve").onclick = () => {
-        if (
-          playerTurn() &&
-          phase === "move" &&
-          !$("swapDialog").open &&
-          redeemReserve(active)
-        ) {
-          render();
-          save();
-        }
+        if ($("reserve").disabled || $("swapDialog").open) return;
+        choosingWarp = !choosingWarp;
+        render();
       };
       const tutorialSteps = [
         {
@@ -3029,6 +3053,11 @@
           icon: "↻",
           title: "Omprioritér for 2 MP",
           text: "I bevægelsesfasen kan du trykke på en håndbrik, betale 2 MP og bytte den til en tilfældig brik fra posen. Guiden viser handlingen, første gang den bliver mulig.",
+        },
+        {
+          icon: "↯",
+          title: "Sort brik giver warp",
+          text: "Den sorte brik giver 0 MP og kan ikke betrædes. Fra næste tur kan holdet én gang bruge Warp ved postvognen: spring gratis til en anden placeret, farvet brik, undtagen startfeltet.",
         },
         {
           icon: "🏁",
