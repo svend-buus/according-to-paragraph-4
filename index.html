@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v28</title>
+    <title>According to Paragraph 4 · Guided Tutorial v29</title>
     <style>
       :root {
         color-scheme: light;
@@ -898,6 +898,7 @@
         outline-offset: 3px;
       }
       .warp-target { stroke: #6536a8; stroke-width: 4; }
+      .reserve-chip svg { width: 20px; height: 20px; display: block; margin: auto; }
       .reserve-chip {
         flex: none;
         padding: 4px 7px;
@@ -1257,7 +1258,7 @@
               hidden
               aria-label="Vælg destination for warp"
             >
-              ↯ Warp<small>0 MP</small>
+              Warp
             </button>
           </div>
           <div class="handpanel" id="handpanel">
@@ -2256,6 +2257,8 @@
           return x + s * Math.cos(a) + "," + (y + s * Math.sin(a));
         }).join(" ");
       }
+      const warpSpiral = '<polyline points="1.00,0.00 1.14,0.34 1.15,0.75 1.01,1.19 0.71,1.60 0.25,1.92 -0.33,2.10 -1.00,2.09 -1.67,1.86 -2.29,1.40 -2.78,0.74 -3.06,-0.08 -3.09,-1.00 -2.83,-1.95 -2.28,-2.82 -1.46,-3.52 -0.42,-3.98 0.76,-4.12 1.99,-3.90 3.14,-3.31 4.11,-2.37 4.80,-1.15 5.12,0.27 5.01,1.77 4.45,3.23 3.46,4.51 2.11,5.48 0.48,6.04 -1.30,6.11 -3.07,5.66 -4.68,4.68 -5.99,3.25 -6.85,1.46 -7.17,-0.56 -6.89,-2.64 -6.00,-4.60 -4.56,-6.27 -2.65,-7.48 -0.43,-8.11 1.94,-8.08 4.25,-7.36 6.30,-5.98 7.91,-4.03 8.91,-1.65 9.20,0.97 8.72,3.61 7.48,6.06 5.56,8.09 3.09,9.51" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+      const warpIcon = '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + warpSpiral + '</svg>';
       function hex(t, x, y, s, stroke = "#9a9b91", sw = 1.1) {
         let out = "";
         for (let i = 0; i < 6; i++) {
@@ -2266,6 +2269,7 @@
         out += `<polygon class="base" points="${points(x, y, s)}" fill="none" stroke="${stroke}" stroke-width="${sw}"/>`;
         let c = C[t.c],
           z = s / 32;
+        if (black(t)) out += `<g transform="translate(${x} ${y}) scale(${1.4 * z})" color="#fffdf5">${warpSpiral}</g>`;
         if (["p", "d", "t", "s"].includes(t.type))
           out += `<circle cx="${x}" cy="${y}" r="${15 * z}" fill="#fffdf5" stroke="#343b36" stroke-width="${1.2 * z}"/>`;
         if (t.type === "s")
@@ -2783,7 +2787,7 @@
           (capacity === 3 ? "Standard" : "Expert") +
           " · " +
           (playMode === "local" ? "Co-op" : "Bot") +
-          " · v28";
+          " · v29";
         $("handtitle").textContent = locked
           ? "Hånd skjult"
           : swapping
@@ -2853,7 +2857,7 @@
           guideActive || reprioritizeGuideActive || !keys.some(warpDestination);
         $("reserve").innerHTML = choosingWarp
           ? "Annullér<small>Warp</small>"
-          : canWarp() ? "↯ Warp<small>0 MP</small>" : "↯ Warp<small>Næste tur</small>";
+          : warpIcon + (canWarp() ? "Warp" : "<small>Næste tur</small>");
         $("reserve").setAttribute("aria-label", choosingWarp ? "Annullér warp" : "Vælg destination for warp");
         let action = human && phase === "move" && moves > 0 ? handling() : null;
         let title, sub, badge;
@@ -3055,7 +3059,7 @@
           text: "I bevægelsesfasen kan du trykke på en håndbrik, betale 2 MP og bytte den til en tilfældig brik fra posen. Guiden viser handlingen, første gang den bliver mulig.",
         },
         {
-          icon: "↯",
+          icon: warpIcon.replace("<svg ", '<svg width="64" height="64" '),
           title: "Sort brik giver warp",
           text: "Den sorte brik giver 0 MP og kan ikke betrædes. Fra næste tur kan holdet én gang bruge Warp ved postvognen: spring gratis til en anden placeret, farvet brik, undtagen startfeltet.",
         },
