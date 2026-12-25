@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v29</title>
+    <title>According to Paragraph 4 · Guided Tutorial v30</title>
     <style>
       :root {
         color-scheme: light;
@@ -2027,12 +2027,20 @@
         let nt = tasks.slice();
         if (c.t.type === "p" || c.t.type === "d")
           nt.push({ i, c: c.t.c, p: c.t.type === "p", bit: 1 << c.t.pid });
-        return { ds: nd, ls: nls, tasks: nt, vs: [...vs, i], at: g.at };
+        const ts = g.ts.slice();
+        ts[i] = c.t;
+        const occupied = [...vs, i];
+        const frontier = occupied.filter((x) => !black(ts[x]) &&
+          A9[x].some((y) => y >= 0 && !ts[y]));
+        const frontierDistance = new Int8Array(37).fill(INF9);
+        for (const x of occupied)
+          for (const y of frontier)
+            frontierDistance[x] = Math.min(frontierDistance[x], nd[x * 37 + y]);
+        return { ds: nd, ls: nls, tasks: nt, vs: occupied, at: g.at, ts, frontierDistance };
       }
       function plan9(g, n) {
         let { ds, ls, tasks, vs, at } = g;
         let w = W9,
-          late = Math.max(0, turn - Q18[2]) / 10,
           best = -1e9,
           bpath = [],
           bused = 0,
@@ -2040,7 +2048,6 @@
         let ps = [[], [], []],
           dd = [[], [], []];
         for (let t of tasks) (t.p ? ps : dd)[t.c].push(t);
-        let homeWeight = w[7] * late * late * 2;
         function value(k, car, pm, dm, del, pick, used) {
           let v =
               del * Q18[1] +
@@ -2052,8 +2059,7 @@
             off = k * 37,
             home = ds[off + HOME9];
           if (score + del === 12) return v + (home === 0 ? 100 : 12 - 3 * home);
-          if (turn === 35) return v + (home === 0 ? Q18[3] : -home * Q18[4]);
-          v -= homeWeight * Math.min(home, 15);
+          if (turn === 35) return v - pick * w[4];
           let bestGoal = 0,
             route = INF9;
           for (let c = 0; c < 3; c++) {
@@ -2084,7 +2090,10 @@
                 }
             }
           }
-          return v + bestGoal + (route < INF9 ? (Q18[8] * 6) / (route + 1) : 0);
+          if (route < INF9) return v + bestGoal + 12 - 0.65 * route;
+          // With no complete route, approach the board's buildable edge.
+          const frontier = g.frontierDistance?.[k] ?? INF9;
+          return v + bestGoal - 0.65 * Math.min(frontier, 24);
         }
         function pathTo(x, y) {
           let a = [];
@@ -2178,17 +2187,33 @@
         let g = board9(),
           cs = candidates9(p, g),
           best = null;
+        const warpAvailable = canWarp();
+        const warpCost = turn >= 33 ? 2 : 5;
         // A lower-ranked placement can still enable an extra delivery.
         for (let c of cs) {
-          let ng = extend9(g, c),
-            plan = plan9(ng, c.n),
-            planValue = plan.v;
+          const ng = extend9(g, c);
+          let plan = plan9(ng, c.n), destination = null, planValue = plan.v;
+          if (warpAvailable) {
+            for (const i of ng.vs) {
+              if (i === HOME9 || i === ng.at || black(ng.ts[i])) continue;
+              if (turn === 35 && score + plan.deliveries < 12 && c.n === 0) continue;
+              const candidate = plan9({ ...ng, at: i }, c.n);
+              const connected = ng.ds[i * 37 + HOME9] < INF9;
+              const value = candidate.v - warpCost - (connected ? 0 : 5);
+              if (candidate.deliveries > plan.deliveries ||
+                  (candidate.deliveries === plan.deliveries && value > planValue + 1e-8)) {
+                plan = candidate;
+                destination = keys[i];
+                planValue = value;
+              }
+            }
+          }
+          const blackPlacement = black(c.t);
           let v =
             planValue +
             c.n * W9[0] +
-            c.a * W9[1] +
+            (blackPlacement ? -2 * (c.a - 1) - 0.35 * c.open : c.a * W9[1] + c.open * W9[8]) +
             network9(ng) +
-            c.open * W9[8] +
             (c.t.type === "t" && g.tele[c.t.c].length ? W9[9] : 0) +
             (black(c.t) && turn < 35 ? Q18[5] : 0);
           if (!best || plan.deliveries > best.plan.deliveries ||
@@ -2199,26 +2224,9 @@
               r: c.r,
               n: c.n,
               plan,
+              destination,
               v,
             };
-        }
-        return best;
-      }
-      function chooseBotWarp(plan) {
-        if (!canWarp()) return { plan, destination: null };
-        const graph = board9();
-        const cost = turn === 35 ? 0 : turn >= 29 ? Q18[6] * 0.375 : Q18[6];
-        let best = { plan, destination: null };
-        for (const i of graph.vs) {
-          const destination = keys[i];
-          if (!warpDestination(destination)) continue;
-          const candidate = plan9({ ...graph, at: i }, moves);
-          const bestValue = best.plan.v - (best.destination ? cost : 0);
-          if (candidate.deliveries > best.plan.deliveries ||
-              (candidate.deliveries === best.plan.deliveries &&
-                candidate.v - cost > bestValue + 1e-8)) {
-            best = { plan: candidate, destination };
-          }
         }
         return best;
       }
@@ -2234,9 +2242,7 @@
         let best = chooseTurn9(p);
         if (!best) return null;
         place(best.k, p, best.i, best.r);
-        const warp = chooseBotWarp(best.plan);
-        best.plan = warp.plan;
-        if (warp.destination && !useWarp(warp.destination, p))
+        if (best.destination && !useWarp(best.destination, p))
           throw Error("invalid warp");
         for (let action of best.plan.path) {
           if (action === "handle") {
@@ -2552,20 +2558,19 @@
         }
         let t = H[1][best.i];
         place(best.k, 1, best.i, best.r);
-        const warp = chooseBotWarp(best.plan);
         botMessage =
           "Placerede " + label(t).toLowerCase() + " · " + moves + " MP";
         render();
         await pause(500);
         if (run !== session) return;
-        if (warp.destination) {
-          if (!useWarp(warp.destination, 1)) throw Error("Ugyldig warp");
+        if (best.destination) {
+          if (!useWarp(best.destination, 1)) throw Error("Ugyldig warp");
           botMessage = "Bruger warp";
           render();
           await pause(350);
           if (run !== session) return;
         }
-        for (let action of warp.plan.path) {
+        for (let action of best.plan.path) {
           if (action === "handle") {
             let kind = handling();
             if (!handle(1)) throw Error("Ugyldig bot-handling");
@@ -2787,7 +2792,7 @@
           (capacity === 3 ? "Standard" : "Expert") +
           " · " +
           (playMode === "local" ? "Co-op" : "Bot") +
-          " · v29";
+          " · v30";
         $("handtitle").textContent = locked
           ? "Hånd skjult"
           : swapping
