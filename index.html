@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v37</title>
+    <title>According to Paragraph 4 · Guided Tutorial v38</title>
     <style>
       :root {
         color-scheme: light;
@@ -1275,7 +1275,7 @@
     <dialog id="newDialog" aria-labelledby="newTitle">
       <h2 id="newTitle">New workday</h2>
       <p>
-        <b>1–2 players · 20 minutes · ages 8+</b><br />Deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
+        <b>1–4 players · 20 minutes · ages 8+</b><br />Deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
       </p>
       <fieldset>
         <legend>Game mode</legend>
@@ -1298,7 +1298,7 @@
               value="local"
             /><span
               ><b>Local co-op</b
-              ><small>Two players on the same device.</small></span
+              ><small>2–4 players on the same device.</small></span
             ></label
           >
           <label class="solo-choice">
@@ -1306,6 +1306,14 @@
             <span><b>Solo</b><small>One hand. Play all 36 turns yourself.</small></span>
           </label>
         </div>
+        <p id="localSetup" hidden>
+          <label for="localCount">Players </label>
+          <select id="localCount">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </p>
       </fieldset>
       <fieldset>
         <legend>Choose your setup and start</legend>
@@ -1359,7 +1367,7 @@
       <h2 id="passTitle">Pass the device</h2>
       <p id="passText"></p>
       <p style="color: var(--muted); font-size: 12px">
-        Your hand is hidden until you are ready. Ask the other player to look away.
+        Your hand is hidden until you are ready. Ask the other players to look away.
       </p>
       <button id="reveal" class="primary" autofocus>
         I'm ready · show my hand
@@ -1367,7 +1375,7 @@
     </dialog>
     <dialog id="helpDialog" aria-labelledby="helpTitle">
       <h2 id="helpTitle">According to Paragraph 4</h2>
-      <p class="game-facts">1–2 players · 20 min · Ages 8+ · Designer: Svend Buus</p>
+      <p class="game-facts">1–4 players · 20 min · Ages 8+ · Designer: Svend Buus</p>
       <h3>How to play</h3>
       <div class="rules">
         <p>
@@ -1400,7 +1408,7 @@
           Choose two or three tiles per player at setup. The Easy Mail Cart holds up to three documents, one of each colour. The Hard Mail Cart holds up to two documents of different colours. Each Pickup and Delivery tile can be used once. Symbol colours are independent of edge colours. Two office tiles have mirrored three-colour patterns, three are two-colour tiles, and one is black.
         </p>
         <p>
-          The bot prioritises making as many deliveries as possible on its turn. Returning to Start can break a tie between plans with the same number of deliveries. The bot cannot see your hand or the bag contents. In local co-op, pass the device when prompted and reveal your hand once the other player looks away. You may discuss your tiles while keeping them hidden. Reprioritising keeps hidden tiles out of the shared log.
+          The bot prioritises deliveries and cannot see your hand or the bag contents. In local co-op, 2–4 players take turns in player order and share the Mail Carrier, Mail Cart and Warp. Pass the device when prompted and reveal your hand once the other players look away. You may discuss your tiles while keeping them hidden. Reprioritising keeps hidden tiles out of the shared log.
         </p>
       </div>
       <button id="replayTutorial">Replay the tutorial</button
@@ -2395,13 +2403,13 @@
             !s.B ||
             !s.B["0,0"] ||
             !Array.isArray(s.H) ||
-            s.H.length !== 2 ||
+            (s.playMode === "local" ? ![2, 3, 4].includes(s.H.length) : s.H.length !== 2) ||
             ![2, 3].includes(savedHandSize) ||
             s.H.some((h) => !Array.isArray(h) || h.length > savedHandSize) ||
             !Array.isArray(s.bag) ||
             ![2, 3].includes(s.capacity) ||
             !["bot", "local", "solo"].includes(s.playMode) ||
-            ![0, 1].includes(s.active) ||
+            !Number.isInteger(s.active) || s.active < 0 || s.active >= s.H.length ||
             (s.playMode !== "local" && s.active !== 0) ||
             (s.playMode !== "bot" && s.phase === "bot") ||
             (s.playMode === "solo" && s.H[1].length !== 0) ||
@@ -2453,6 +2461,7 @@
         first = Math.random() < 0.5 ? 0 : 1,
         kind = "bot",
         startingHandSize = DEFAULT_HAND_SIZE,
+        localPlayers = 2,
       ) {
         session++;
         choosingWarp = false;
@@ -2466,7 +2475,9 @@
         starter = kind === "solo" ? 0 : first;
         B = { "0,0": { type: "s", c: 0, e: [0, 0, 1, 1, 2, 2], rot: 0 } };
         bag = shuffle(makeDeck());
-        H = [bag.splice(0, handSize), kind === "solo" ? [] : bag.splice(0, handSize)];
+        H = kind === "solo"
+          ? [bag.splice(0, handSize), []]
+          : Array.from({ length: kind === "local" ? localPlayers : 2 }, () => bag.splice(0, handSize));
         pos = "0,0";
         cargo = score = turn = moves = rot = swapCount = 0;
         reserveTurn = -1;
@@ -2551,7 +2562,7 @@
           return;
         }
         if (playMode === "local") {
-          active = 1 - active;
+          active = (active + 1) % H.length;
           phase = "place";
           showPass();
           return;
@@ -2810,8 +2821,8 @@
         $("mode").textContent =
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
-          (playMode === "local" ? "Co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v37";
+          (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
+          " · v38";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -2819,9 +2830,9 @@
             : (playMode === "local" ? actor(active) + "’s hand" : "Your hand") +
               " · " +
               H[active].length;
-        $("botHand").textContent = playMode === "solo"
-          ? ""
-          : actor(1 - active) + ": " + H[1 - active].length + " hidden";
+        $("botHand").textContent = playMode === "bot"
+          ? actor(1) + ": " + H[1].length + " hidden"
+          : "";
         let maySwap = human && phase === "move" && canSwap(active);
         let hand = (locked || phase === "end" ? [] : H[active]).map(
           (t, i) =>
@@ -3340,6 +3351,8 @@
         $("modeBot").checked = playMode === "bot";
         $("modeLocal").checked = playMode === "local";
         $("modeSolo").checked = playMode === "solo";
+        if (playMode === "local") $("localCount").value = String(H.length);
+        updateLocalSetup();
         $("cancelNew").hidden = !hasGame;
         $("resetNote").hidden = !hasGame;
         $("newDialog").showModal();
@@ -3348,9 +3361,14 @@
         const kind = $("modeSolo").checked ? "solo" : $("modeLocal").checked ? "local" : "bot";
         const first = kind === "bot" && !guidePending && Math.random() >= 0.5 ? 1 : 0;
         $("newDialog").close();
-        init(cap, first, kind, size);
+        init(cap, first, kind, size, Number($("localCount").value));
         if (guidePending && !locked) startGuide();
       }
+      function updateLocalSetup() {
+        $("localSetup").hidden = !$("modeLocal").checked;
+      }
+      for (const id of ["modeBot", "modeLocal", "modeSolo"])
+        $(id).addEventListener("change", updateLocalSetup);
       $("newDialog").addEventListener("cancel", (e) => {
         if (!hasGame) e.preventDefault();
       });
