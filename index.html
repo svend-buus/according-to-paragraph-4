@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v40</title>
+    <title>According to Paragraph 4 · Office Modules v41</title>
     <style>
       :root {
         color-scheme: light;
@@ -841,49 +841,46 @@
         margin-top: 14px;
         min-height: 50px;
       }
-      #newDialog fieldset {
-        border: 0;
-        padding: 0;
-        margin: 12px 0;
-      }
-      #newDialog legend {
-        font-weight: 750;
-        margin-bottom: 7px;
-      }
-      #newDialog .modechoices {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      #newDialog .modechoices label {
+      #newDialog { padding: clamp(12px, 4vw, 18px); }
+      #newDialog fieldset { border: 0; padding: 0; margin: 0 0 10px; min-width: 0; }
+      #newDialog legend { font-weight: 750; margin-bottom: 5px; font-size: 13px; }
+      .setup-modes, .setup-row, .setup-buttons { display: grid; gap: 6px; }
+      .setup-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .setup-row, .setup-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .setup-modes label {
         display: flex;
-        align-items: flex-start;
-        gap: 6px;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        min-height: 44px;
+        padding: 4px;
         border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 10px 8px;
+        border-radius: 8px;
         cursor: pointer;
+        font-size: 12px;
+        text-align: center;
       }
-      #newDialog .modechoices label:has(input:checked) {
-        background: var(--pale);
-        border-color: var(--green);
+      .setup-modes label:has(input:checked) { background: var(--pale); border-color: var(--green); }
+      .setup-modes input { accent-color: var(--green); margin: 0; }
+      .setup-row label, #localSetup { display: grid; gap: 3px; font-size: 12px; }
+      #localSetup { margin-top: 5px; grid-template-columns: auto 72px; align-items: center; justify-content: start; gap: 8px; }
+      #localSetup[hidden] { display: none; }
+      #newDialog select {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--ink);
+        background: var(--white);
+        font: inherit;
+        font-size: 14px;
       }
-      #newDialog .modechoices .solo-choice {
-        grid-column: 1 / -1;
-      }
-      #newDialog input {
-        accent-color: var(--green);
-        margin: 3px 0 0;
-      }
-      #newDialog .modechoices small {
-        display: block;
-        color: var(--muted);
-        font-size: 11px;
-        margin-top: 3px;
-      }
-      #newDialog .choices {
-        margin: 0 0 12px;
-      }
+      #newDialog .setup-buttons button { min-height: 44px; margin: 0; }
+      #newDialog #resetNote { margin: 0 0 7px; color: var(--muted); font-size: 12px; }
+      #startSetup { grid-column: -2 / -1; }
+      #cancelNew[hidden] + #startSetup { grid-column: 1 / -1; }
 
       /* Board-first controls. The same corner action confirms placement and ends a turn. */
       .boardarea {
@@ -1216,9 +1213,7 @@
     
 .modules { margin: 8px 0; padding: 8px; border: 1px solid #c5d2c8; border-radius: 12px; }
 .modules summary { cursor: pointer; font-weight: 750; padding: 5px; }
-.module-options,.module-actions {display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.module-options label {display:grid;gap:4px;flex:1}
-.module-options select {padding:8px;font:inherit;color:inherit}
+.module-actions {display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .module-card { display:block;margin:6px 0;padding:9px;border-radius:8px;background:#edf3f2; }
 .module-card small {display:block;margin:3px 0}
 #draftDialog {max-height:85dvh;overflow:auto}
@@ -1328,70 +1323,40 @@
 </dialog>
 <dialog id="newDialog" aria-labelledby="newTitle">
       <h2 id="newTitle">New workday</h2>
-      <p>
-        <b>1–4 players · 20 minutes · ages 8+</b><br />Deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
-      </p>
       <fieldset>
         <legend>Game mode</legend>
-        <div class="modechoices">
-          <label
-            ><input
-              type="radio"
-              name="playMode"
-              id="modeBot"
-              value="bot"
-              checked
-            /><span
-              ><b>With a bot</b><small>You and a digital colleague.</small></span
-            ></label
-          ><label
-            ><input
-              type="radio"
-              name="playMode"
-              id="modeLocal"
-              value="local"
-            /><span
-              ><b>Local co-op</b
-              ><small>2–4 players on the same device.</small></span
-            ></label
-          >
-          <label class="solo-choice">
-            <input type="radio" name="playMode" id="modeSolo" value="solo" />
-            <span><b>Solo</b><small>One hand. Play all 36 turns yourself.</small></span>
-          </label>
+        <div class="setup-modes">
+          <label><input type="radio" name="playMode" id="modeBot" value="bot" checked> Bot</label>
+          <label><input type="radio" name="playMode" id="modeLocal" value="local"> Local co-op</label>
+          <label><input type="radio" name="playMode" id="modeSolo" value="solo"> Solo</label>
         </div>
-        <p id="localSetup" hidden>
-          <label for="localCount">Players </label>
-          <select id="localCount">
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-          </select>
-        </p>
+        <label id="localSetup" hidden>Players
+          <select id="localCount"><option>2</option><option>3</option><option>4</option></select>
+        </label>
       </fieldset>
       <fieldset>
-        <legend>Choose your setup and start</legend>
-        <div class="choices">
-          <button data-hand-size="3" data-capacity="3">
-            3 tiles per player · Easy Mail Cart<small>Up to 3 documents.</small>
-          </button>
-          <button data-hand-size="3" data-capacity="2">
-            3 tiles per player · Hard Mail Cart<small>Up to 2 documents.</small>
-          </button>
-          <button class="primary" data-hand-size="2" data-capacity="3">
-            2 tiles per player · Easy Mail Cart<small>Up to 3 documents · default.</small>
-          </button>
-          <button data-hand-size="2" data-capacity="2">
-            2 tiles per player · Hard Mail Cart<small>Up to 2 documents.</small>
-          </button>
+        <legend>Difficulty</legend>
+        <div class="setup-row">
+          <label>Tiles per player
+            <select id="setupHand"><option>2</option><option>3</option></select>
+          </label>
+          <label>Mail Cart
+            <select id="setupCart"><option value="3">Easy · 3 slots</option><option value="2">Hard · 2 slots</option></select>
+          </label>
         </div>
       </fieldset>
-      <p id="resetNote" style="font-size: 12px; color: var(--muted)">
-        Starting a new game replaces your current game.
-      </p>
-      <button id="cancelNew" class="close" data-close="newDialog">
-        Cancel
-      </button>
+      <fieldset>
+        <legend>Optional office cards</legend>
+        <div class="setup-row">
+          <label>Requirements <select id="requirementCount"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+          <label>Boosts <select id="boostCount"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        </div>
+      </fieldset>
+      <p id="resetNote">Starting over replaces your current game.</p>
+      <div class="setup-buttons">
+        <button id="cancelNew" data-close="newDialog">Cancel</button>
+        <button id="startSetup" class="primary">Start game</button>
+      </div>
     </dialog>
     <dialog
       id="tutorialDialog"
@@ -2719,15 +2684,6 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         return cards.flat();
       }
       function installModuleUI() {
-        const settings = document.createElement("fieldset");
-        settings.innerHTML = '<legend>Optional office cards</legend><div class="module-options">' +
-          [["requirementCount","Requirements"],["boostCount","Boosts"]].map(([id,label]) =>
-            '<label>' + label + '<select id="' + id + '">' +
-            [0,1,2,3,4].map(n => '<option>' + n + '</option>').join("") + '</select></label>').join("") +
-          '</div><small>Draw one extra card in each active deck, then choose your cards.</small>';
-        const anchor = $("newDialog").querySelector("[data-hand-size]").closest("fieldset") ||
-          $("newDialog").querySelector("fieldset");
-        anchor.before(settings);
         $("handpanel").before($("moduleActions"), $("modulePanel"));
         $("draftCards").onchange = validateDraft;
         $("draftStart").onclick = () => {
@@ -3226,7 +3182,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v40";
+          " · v41";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -3764,7 +3720,10 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         $("modeLocal").checked = playMode === "local";
         $("modeSolo").checked = playMode === "solo";
         if (playMode === "local") $("localCount").value = String(H.length);
+        $("setupHand").value = String(handSize);
+        $("setupCart").value = String(capacity);
         updateLocalSetup();
+        updateStartButton();
         $("cancelNew").hidden = !hasGame;
         $("resetNote").hidden = !hasGame;
         $("newDialog").showModal();
@@ -3819,9 +3778,13 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         "webkitfullscreenchange",
         updateFullscreenButton,
       );
-      $("newDialog").querySelectorAll("[data-hand-size]").forEach((button) => {
-        button.onclick = () => startNew(Number(button.dataset.capacity), Number(button.dataset.handSize));
-      });
+      function updateStartButton() {
+        $("startSetup").textContent = Number($("requirementCount").value) || Number($("boostCount").value)
+          ? "Choose cards" : "Start game";
+      }
+      for (const id of ["requirementCount", "boostCount"])
+        $(id).addEventListener("change", updateStartButton);
+      $("startSetup").onclick = () => startNew(Number($("setupCart").value), Number($("setupHand").value));
       $("help").onclick = () => $("helpDialog").showModal();
       $("history").onclick = () => $("historyDialog").showModal();
       document
