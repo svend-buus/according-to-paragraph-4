@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v39</title>
+    <title>According to Paragraph 4 · Office Modules v40</title>
     <style>
       :root {
         color-scheme: light;
@@ -327,6 +327,39 @@
         font-size: 10px;
         font-weight: 750;
       }
+      .cart.has-extra {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 5px 8px;
+      }
+      .cart.has-extra .cartlabel {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+      }
+      .cart.has-extra .slots {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+      .cart.has-extra .reserve-chip {
+        grid-column: 2;
+        grid-row: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+      .cart.has-extra .reserve-chip[hidden] { display: none; }
+      .cart.has-extra .reserve-chip svg { width: 16px; height: 16px; margin: 0; }
+      .cart.has-extra .slot { white-space: nowrap; text-align: center; }
+      .cart.has-extra .slot svg { flex-shrink: 0; }
+      .cart.has-extra .slot-extra {
+        flex-direction: column;
+        gap: 0;
+        line-height: 1.05;
+      }
+      .slot-extra small { font-size: 8px; }
       .slot.filled {
         background: var(--slot);
         border-style: solid;
@@ -2603,6 +2636,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
       }
       function renderModuleCart() {
         const total = capacity + Number(extraSlot);
+        $("cargo").parentElement.classList.toggle("has-extra", extraSlot);
         $("cartcount").textContent = load(cargo) + " / " + total;
         let mail = [];
         const duplicate = [0,1,2].find(i => cargo & (8 << i));
@@ -2613,7 +2647,11 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           mail = colours.filter(i => duplicate !== undefined || extra !== i).map(i => cartSlot(i));
           while (mail.length < capacity) mail.push('<div class="slot" style="--slot:#9ba79d">Empty</div>');
         }
-        if (extraSlot) mail.push('<div class="slot" style="--slot:#806117">' + (extra === undefined ? "Extra · Empty" : "Extra · " + N[extra]) + "</div>");
+        if (extraSlot) {
+          const label = extra === undefined ? "Empty" : N[extra];
+          mail.push('<div class="slot slot-extra" style="--slot:#806117" aria-label="Extra slot: ' +
+            label + '"><small>Extra</small><span>' + label + '</span></div>');
+        }
         $("cargo").innerHTML = mail.join("");
       }
       function renderModules() {
@@ -3188,7 +3226,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v39";
+          " · v40";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
