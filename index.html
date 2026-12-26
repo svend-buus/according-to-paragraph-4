@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v38</title>
+    <title>According to Paragraph 4 · Office Modules v39</title>
     <style>
       :root {
         color-scheme: light;
@@ -1180,7 +1180,16 @@
           padding: 3px 6px;
         }
       }
-    </style>
+    
+.modules { margin: 8px 0; padding: 8px; border: 1px solid #c5d2c8; border-radius: 12px; }
+.modules summary { cursor: pointer; font-weight: 750; padding: 5px; }
+.module-options,.module-actions {display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.module-options label {display:grid;gap:4px;flex:1}
+.module-options select {padding:8px;font:inherit;color:inherit}
+.module-card { display:block;margin:6px 0;padding:9px;border-radius:8px;background:#edf3f2; }
+.module-card small {display:block;margin:3px 0}
+#draftDialog {max-height:85dvh;overflow:auto}
+</style>
   </head>
   <body>
     <main class="app">
@@ -1272,7 +1281,19 @@
       </div>
       <button id="guideStop" class="guide-stop">Stop guide</button>
     </aside>
-    <dialog id="newDialog" aria-labelledby="newTitle">
+    
+<details id="modulePanel" class="modules" hidden>
+  <summary id="moduleSummary">Office modules</summary>
+  <div id="moduleCards"></div>
+</details>
+<div id="moduleActions" class="module-actions" hidden></div>
+<dialog id="draftDialog" aria-labelledby="draftTitle">
+  <h2 id="draftTitle">Choose office cards</h2>
+  <div id="draftCards"></div>
+  <p id="draftStatus" role="status"></p>
+  <div class="module-actions"><button id="draftBack">Back</button><button id="draftStart" class="primary">Start workday</button></div>
+</dialog>
+<dialog id="newDialog" aria-labelledby="newTitle">
       <h2 id="newTitle">New workday</h2>
       <p>
         <b>1–4 players · 20 minutes · ages 8+</b><br />Deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
@@ -1411,6 +1432,7 @@
           The bot prioritises deliveries and cannot see your hand or the bag contents. In local co-op, 2–4 players take turns in player order and share the Mail Carrier, Mail Cart and Warp. Pass the device when prompted and reveal your hand once the other players look away. You may discuss your tiles while keeping them hidden. Reprioritising keeps hidden tiles out of the shared log.
         </p>
       </div>
+        <p><strong>Optional office cards</strong><br>Choose 0–4 requirements and 0–4 boosts in New game. For each active deck, draw one extra card and choose which to keep. Complete every chosen requirement to win.</p>
       <button id="replayTutorial">Replay the tutorial</button
       ><button class="close primary" data-close="helpDialog">
         Back to the game
@@ -1432,7 +1454,7 @@
         <strong>Guided action</strong>Confirm to spend 2 MP and draw a random replacement.
       </div>
       <div class="choices">
-        <button class="primary" id="confirmSwap">Reprioritise · 2 MP</button
+        <button id="freeSwap" hidden>Use free swap · 0 MP</button><button class="primary" id="confirmSwap">Reprioritise · 2 MP</button
         ><button data-close="swapDialog">Keep tile</button>
       </div>
     </dialog>
@@ -1581,7 +1603,7 @@
             B[x] && !black(B[x]) && edge(B[k], i) === edge(B[x], (i + 3) % 6),
         );
         let t = B[k];
-        if (t && t.type === "t")
+        if (!scenario.has("outage") && t && t.type === "t")
           for (let [x, b] of Object.entries(B))
             if (x !== k && b.type === "t" && b.c === t.c && !ns.includes(x))
               ns.push(x);
@@ -1649,6 +1671,7 @@
         last = k;
         trail = [pos];
         moves = n;
+        if (n >= 4) fourMatched = true;
         add(actor(p) + " placed " + label(t) + " · " + n + " MP.");
         if (black(t)) {
           reserveTurn = turn;
@@ -1672,42 +1695,61 @@
                     : "Office";
       }
       const load = (car) =>
-        Number(!!(car & 1)) + Number(!!(car & 2)) + Number(!!(car & 4));
+        Number(!!(car & 1)) + Number(!!(car & 2)) + Number(!!(car & 4)) + Number(!!(car & 56));
       function win() {
-        return score === 12 && pos === "0,0";
+        return score === 12 && pos === "0,0" && [...scenario].every(requirementMet);
       }
       function handling(k = pos, car = cargo) {
         let t = B[k],
           bit = 1 << t.c;
-        if (t.type === "p" && t.token && !(car & bit) && load(car) < capacity)
+        if (t.type === "p" && t.token && canLoad(car, bit))
           return "pickup";
-        if (t.type === "d" && !t.used && car & bit) return "delivery";
+        if (t.type === "d" && !t.used && car & bit &&
+          !(scenario.has("audit") && deliveredByColour[t.c]===3 && !((stamps | stampMail) & bit))) return "delivery";
         return null;
       }
       function handle(p) {
         let action = handling();
-        if (moves < 1 || !action) return false;
+        if (moves < handlingCost() || !action) return false;
         let t = B[pos],
           bit = 1 << t.c;
-        moves--;
+
+        if (action === "delivery") {
+          if (scenario.has("audit") && deliveredByColour[t.c] === 3 && !((stamps | stampMail) & bit))
+            throw new Error("Unstamped final delivery");
+          stamps |= stampMail & bit;
+          stampMail &= ~bit;
+          deliveredByColour[t.c]++;
+        }
+        const cost = handlingCost();
+        moves -= cost;
         if (action === "pickup") {
-          cargo |= bit;
+          cargo = collect(cargo, bit);
+          if (extraSlot && load(cargo) > capacity) overCapacity = true;
+          if (cargo & 56) usedDuplicate = true;
+          if (extraSlot && (load(cargo) > capacity || cargo & 56)) {
+            extraPickups++;
+            if (!firstUse) firstUse = turn + 1;
+          }
           t.token = false;
-          add(actor(p) + " picked up " + N[t.c].toLowerCase() + " mail (1 MP).");
+          add(actor(p) + " picked up " + N[t.c].toLowerCase() + " mail (" + cost + " MP).");
         } else {
           t.used = true;
-          cargo &= ~bit;
+          cargo = unload(cargo, bit);
           score++;
           add(
-            actor(p) + " delivered " + N[t.c].toLowerCase() + " mail (1 MP).",
+            actor(p) + " delivered " + N[t.c].toLowerCase() + " mail (" + cost + " MP).",
           );
         }
         return true;
       }
-      function step(k, p) {
+      function step(k, p, declareTeleport = false) {
         if (!moves || !neighbors(pos).includes(k)) return false;
-        if (!D.some((_, i) => adj(pos, i) === k))
+        const teleport = pairedDestination() === k && (declareTeleport || !matchedAdjacent(pos,k));
+        if (teleport) {
+          if (scenario.has("links")) teleUsed |= 1 << B[pos].c;
           add(actor(p) + " teleported via " + "ABC"[B[pos].c] + ".");
+        }
         pos = k;
         trail.push(k);
         moves--;
@@ -1716,29 +1758,30 @@
       function refill(p) {
         while (bag.length && H[p].length < handSize) H[p].push(bag.pop());
       }
-      function canSwap(p) {
-        return moves >= 2 && bag.length > 0 && H[p].length > 0;
+      function canSwap(p, cost = 2) {
+        return moves >= cost && bag.length > 0 && H[p].length > 0;
       }
-      function swapTile(p, i) {
-        if (!canSwap(p) || !Number.isInteger(i) || i < 0 || i >= H[p].length)
+      function swapTile(p, i, cost = 2) {
+        if (!canSwap(p,cost) || !Number.isInteger(i) || i < 0 || i >= H[p].length)
           return false;
         let old = H[p][i];
         bag.push(old);
         shuffle(bag);
         let fresh = bag.pop();
         H[p][i] = fresh;
-        moves -= 2;
+        moves -= cost;
         swapCount++;
+        const suffix = " (" + cost + " MP).";
         add(
           playMode === "local"
-            ? actor(p) + " reprioritised a hidden tile (2 MP)."
+            ? actor(p) + " reprioritised a hidden tile" + suffix
             : p
-              ? "The bot reprioritised a hidden tile (2 MP)."
+              ? "The bot reprioritised a hidden tile" + suffix
               : "You reprioritised " +
                 label(old) +
                 " → " +
                 label(fresh) +
-                " (2 MP).",
+                suffix,
         );
         return true;
       }
@@ -1821,7 +1864,7 @@
             if (t.type === "p")
               v +=
                 (cargo & bit ? -0.6 : dNeed ? 1.4 : 0.35) +
-                (load(cargo) < capacity ? 0.35 : 0) -
+                ((extraSlot ? canLoad(cargo, bit) : load(cargo) < capacity) ? 0.35 : 0) -
                 0.14 * pNeed;
             if (t.type === "t") {
               let partner = placed.find(
@@ -1913,7 +1956,7 @@
             }
           }
         for (let a of tele)
-          if (a.length === 2 && !ls[a[0]].includes(a[1])) {
+          if (!scenario.has("outage") && a.length === 2 && !ls[a[0]].includes(a[1])) {
             ls[a[0]].push(a[1]);
             ls[a[1]].push(a[0]);
           }
@@ -1975,7 +2018,7 @@
                 }
                 if (seen.has(mask)) continue;
                 seen.add(mask);
-                if (t.type === "t" && tele[t.c].length) {
+                if (!scenario.has("outage") && t.type === "t" && tele[t.c].length) {
                   let x = tele[t.c][0];
                   if (!links.includes(x)) links.push(x);
                   near = Math.min(near, ds[off + x] + 1);
@@ -2049,7 +2092,7 @@
             frontierDistance[x] = Math.min(frontierDistance[x], nd[x * 37 + y]);
         return { ds: nd, ls: nls, tasks: nt, vs: occupied, at: g.at, ts, frontierDistance };
       }
-      function plan9(g, n) {
+      function plan9(g, n, free = false) {
         let { ds, ls, tasks, vs, at } = g;
         let w = W9,
           best = -1e9,
@@ -2059,7 +2102,7 @@
         let ps = [[], [], []],
           dd = [[], [], []];
         for (let t of tasks) (t.p ? ps : dd)[t.c].push(t);
-        function value(k, car, pm, dm, del, pick, used) {
+        function value(k, car, pm, dm, del, pick, used, stamped, approved, links) {
           let v =
               del * Q18[1] +
               pick * w[4] * 1.2 * (1 - (Q18[7] * Math.max(0, turn - 27)) / 8) -
@@ -2069,6 +2112,12 @@
                 : 0),
             off = k * 37,
             home = ds[off + HOME9];
+          
+          if (scenario.has("audit")) {
+            v += 5 * load(approved) + 2.5 * load(stamped & ~approved);
+            if (car & 7 & ~stamped & ~approved) v -= .65 * Math.min(home, 20);
+          }
+          if (scenario.has("links")) v += 7 * load(links);
           if (score + del === 12) return v + (home === 0 ? 100 : 12 - 3 * home);
           if (turn === 35) return v - pick * w[4];
           let bestGoal = 0,
@@ -2084,7 +2133,8 @@
                 v += w[5] * (5 / (near + 1));
                 bestGoal = Math.max(bestGoal, (w[5] * 3) / (near + 1));
               } else v -= w[4] * Q18[9];
-            } else if (load(car) < capacity) {
+            }
+            if (canLoad(car, bit)) {
               for (let t of ps[c])
                 if (!(pm & t.bit)) {
                   let d = ds[off + t.i];
@@ -2117,14 +2167,14 @@
           }
           return a;
         }
-        function visit(k, car, pm, dm, del, pick, used, path) {
+        function visit(k, car, pm, dm, del, pick, used, path, stamped = stampMail, approved = stamps, links = teleUsed) {
           let remain = n - used,
             off = k * 37;
           if (del >= bestDeliveries) {
             for (let x of vs) {
               let d = ds[off + x];
               if (d > remain) continue;
-              let v = value(x, car, pm, dm, del, pick, used + d);
+              let v = value(x, car, pm, dm, del, pick, used + d, stamped, approved, links);
               if (del > bestDeliveries || v > best + 1e-8) {
                 bestDeliveries = del;
                 best = v;
@@ -2133,34 +2183,52 @@
               }
             }
           }
-          if (remain === 0 || del + remain < bestDeliveries) return;
+
+          if (!free && del + remain < bestDeliveries) return;
+          if (scenario.has("audit") && (car & 7 & ~stamped & ~approved) && ds[off + HOME9] <= remain) {
+            visit(HOME9, car, pm, dm, del, pick, used + ds[off + HOME9],
+              [...path, ...pathTo(k, HOME9), "stamp"], stamped | (car & 7 & ~approved), approved, links);
+          }
+          if (scenario.has("links")) {
+            for (const pair of activePairs(g)) {
+              const {from,to,bit} = pair;
+              const d = ds[off + from] + 1;
+              if ((links & bit) || d > remain) continue;
+              visit(to, car, pm, dm, del, pick, used + d, [...path, ...pathTo(k, from), keys[to]],
+                stamped, approved, links | bit);
+            }
+          }
+          if (!free && remain === 0) return;
           for (let t of tasks) {
             let bit = 1 << t.c,
-              d = ds[off + t.i] + 1;
+              d = ds[off + t.i] + Number(!free);
             if (d > remain) continue;
             if (t.p) {
-              if (pm & t.bit || car & bit || load(car) >= capacity) continue;
+              if (pm & t.bit || !canLoad(car, bit)) continue;
               visit(
                 t.i,
-                car | bit,
+                collect(car, bit),
                 pm | t.bit,
                 dm,
                 del,
                 pick + 1,
                 used + d,
-                path.concat(pathTo(k, t.i), "handle"),
+                path.concat(pathTo(k, t.i), "handle"), stamped, approved, links,
               );
             } else {
+              
               if (dm & t.bit || !(car & bit)) continue;
+              const alreadyDelivered = deliveredByColour[t.c] + dd[t.c].filter(task => dm & task.bit).length;
+              if (scenario.has("audit") && alreadyDelivered === 3 && !((approved | stamped) & bit)) continue;
               visit(
                 t.i,
-                car & ~bit,
+                unload(car, bit),
                 pm,
                 dm | t.bit,
                 del + 1,
                 pick,
                 used + d,
-                path.concat(pathTo(k, t.i), "handle"),
+                path.concat(pathTo(k, t.i), "handle"), stamped & ~bit, approved | (stamped & bit), links,
               );
             }
           }
@@ -2199,7 +2267,12 @@
           cs = candidates9(p, g),
           best = null;
         const warpAvailable = canWarp();
+
         const warpCost = turn >= 33 ? 1 : 4;
+        const boostCost = turn >= 33 ? 0.6 : 4;
+        const edgeStart = availableBoost.edge > 0 && onRim(g.at);
+        const recall = availableBoost.recall > 0 && turn < 35 && g.at !== HOME9;
+
         // A lower-ranked placement can still enable an extra delivery.
         for (let c of cs) {
           const ng = extend9(g, c);
@@ -2219,9 +2292,37 @@
               }
             }
           }
+
+          let special = null;
+          function consider(candidate, value, action) {
+            if (candidate.deliveries > plan.deliveries ||
+              (candidate.deliveries === plan.deliveries && value > planValue + 1e-8)) {
+              plan = candidate;
+              planValue = value;
+              special = action;
+              destination = null;
+            }
+          }
+          if (availableBoost.express > 0 && ng.tasks.length) {
+            const candidate = plan9(ng, c.n, true);
+            consider(candidate, candidate.v - boostCost, {type:"express"});
+          }
+          if (edgeStart && c.n >= 1) {
+            for (const i of ng.vs) {
+              if (i===ng.at || i===HOME9 || !onRim(i) || black(ng.ts[i])) continue;
+              const candidate=plan9({...ng,at:i},c.n-1);
+              const disconnected=ng.ds[i*37+HOME9]>=INF9;
+              consider(candidate,candidate.v-boostCost-.1-(disconnected?3:0),{type:"edge",key:keys[i]});
+            }
+          }
+          if (recall) {
+            const candidate=plan9({...ng,at:HOME9},c.n);
+            consider(candidate,candidate.v-boostCost,{type:"recall",key:"0,0"});
+          }
           const blackPlacement = black(c.t);
+
           let v =
-            planValue +
+            planValue + scenarioPlacement(ng, c) +
             c.n * W9[0] +
             (blackPlacement ? -2 * (c.a - 1) - 0.4 * c.open : c.a * W9[1] + c.open * W9[8]) +
             network9(ng) +
@@ -2236,6 +2337,7 @@
               n: c.n,
               plan,
               destination,
+              special,
               v,
             };
         }
@@ -2250,16 +2352,27 @@
         }
       }
       function executeTurn9(p) {
+        expressTurn = -1;
         let best = chooseTurn9(p);
         if (!best) return null;
         place(best.k, p, best.i, best.r);
+        if (moves >= 4) fourMatched = true;
+
+        if (best.special && !applyBoost(best.special, p)) throw Error("Invalid bot boost");
         if (best.destination && !useWarp(best.destination, p))
+
           throw Error("invalid warp");
         for (let action of best.plan.path) {
           if (action === "handle") {
             if (!handle(p)) throw Error("invalid handle");
-          } else if (!step(action, p)) throw Error("invalid step");
+
+          } else if (action === "stamp") {
+            if (pos !== "0,0" || !(cargo & 7 & ~stamps & ~stampMail)) throw new Error("Invalid stamp");
+            stampMail |= cargo & 7 & ~stamps;
+          } else if (!step(action, p, scenario.has("links"))) throw Error("invalid step");
         }
+
+        if (availableBoost.swap) useFreeSwaps(p);
         botSwap9(p);
         return best;
       }
@@ -2337,6 +2450,64 @@
         if (!$("passDialog").open) $("passDialog").showModal();
         $("reveal").focus();
       }
+
+let scenario, stampMail, stamps, deliveredByColour, teleUsed, fourMatched;
+function activePairs(g) {
+  if (g.scenarioPairs) return g.scenarioPairs;
+  const pairs=[[],[],[]], out=[];
+  for (const i of g.vs) if (g.ts[i]?.type==="t") pairs[g.ts[i].c].push(i);
+  pairs.forEach((pair,c)=>{
+    if(pair.length===2){
+      out.push({from:pair[0],to:pair[1],bit:1<<c});
+      out.push({from:pair[1],to:pair[0],bit:1<<c});
+    }
+  });
+  return g.scenarioPairs=out;
+}
+function officeCluster(g) {
+  const offices = new Set(g.vs.filter(i=>g.ts[i]?.type==="n"&&!black(g.ts[i])));
+  let max=0;
+  while(offices.size){
+    const root=offices.values().next().value, queue=[root];
+    offices.delete(root);
+    for (const i of queue) for(const j of g.ls[i]) if(offices.delete(j)) queue.push(j);
+    max=Math.max(max,queue.length);
+  }
+  return max;
+}
+function scenarioPlacement(g, c) {
+  const officeValue=scenario.has("open")?3*Math.min(3,officeCluster(g)):0;
+  if (scenario.has("four")&&!fourMatched) {
+    if(c.n>=4)return officeValue+10;
+    let opportunity=0;
+    for(let i=0;i<37;i++) if(!g.ts[i]){
+      let n=0;for(const j of A9[i])if(j>=0&&g.ts[j]&&!black(g.ts[j]))n++;
+      opportunity=Math.max(opportunity,Math.min(n,4));
+    }
+    return officeValue+opportunity*.8;
+  }
+  return officeValue;
+  return 0;
+}
+let availableBoost;
+function onRim(i) { return A9[i].includes(-1); }
+function useFreeSwaps(p) {
+  while (availableBoost.swap && turn<34 && bag.length && H[p].length) {
+    const {values,expected}=handValues(p);
+    const index=values.indexOf(Math.min(...values));
+    const threshold=turn>=26?.4:1.6;
+    if (expected-values[index]<threshold) return;
+    if(!swapTile(p,index,0))throw Error("Illegal free swap");
+    availableBoost.swap--;
+  }
+}
+let extraSlot, usedDuplicate, overCapacity, firstUse, extraPickups;
+function canLoad(car, bit) {
+  if (load(car) >= capacity + Number(extraSlot)) return false;
+  return !(car & bit) || (extraSlot && !(car & 56));
+}
+function collect(car, bit) { return car | (car & bit ? bit << 3 : bit); }
+function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & ~bit; }
       $("passDialog").addEventListener("cancel", (e) => e.preventDefault());
       $("reveal").onclick = () => {
         if (!locked || playMode !== "local") return;
@@ -2347,6 +2518,196 @@
         save();
         if (guidePending) startGuide();
       };
+      const MODULES = {
+        audit: ["Audit Office", "At Start, stamp documents for 0 MP. Deliver one stamped document per colour. The last document of each colour must be stamped if its stamp is still missing."],
+        links: ["Link Test", "Pay 1 MP to teleport through each pair A, B and C at least once. Warp, boosts and ordinary moves do not count."],
+        outage: ["System Outage", "Paired teleports are disabled. Matching-edge moves, Warp and boosts still work."],
+        open: ["Open Plan", "End with three or more coloured office tiles without symbols connected by matching edges."],
+        four: ["Four Matches", "Earn at least 4 MP from matching edges on one placement."],
+        express: ["Express Round", "Once per game, pick up and deliver for 0 MP for the rest of the turn."],
+        swap: ["Double Reprioritisation", "Exchange a hand tile for 0 MP twice per game while the bag contains tiles."],
+        edge: ["Edge Jump", "Once per game, spend 1 MP to jump between two placed coloured tiles on the board’s outer ring."],
+        recall: ["Recall to Start", "Once per game, return directly to Start for 0 MP. Available through turn 35."],
+        slot: ["Extra Slot", "Add one permanent Mail Cart slot for mail of any colour, including a duplicate."]
+      };
+      const REQUIREMENTS = ["audit","links","outage","open","four"];
+      const BOOSTS = ["express","swap","edge","recall","slot"];
+      let selectedModules = [], expressTurn = -1, choosingEdge = false;
+      function setupModules(cards) {
+        selectedModules = cards;
+        scenario = new Set(cards.filter(id => REQUIREMENTS.includes(id)));
+        availableBoost = Object.fromEntries(BOOSTS.map(id => [id, cards.includes(id) ? id === "swap" ? 2 : 1 : 0]));
+        extraSlot = cards.includes("slot");
+        stampMail = stamps = teleUsed = 0;
+        deliveredByColour = [0,0,0];
+        fourMatched = choosingEdge = false;
+        expressTurn = -1;
+        firstUse = extraPickups = 0;
+        usedDuplicate = overCapacity = false;
+      }
+      function moduleSave() {
+        return { cards:selectedModules, availableBoost, stampMail, stamps, teleUsed, deliveredByColour, fourMatched, expressTurn };
+      }
+      function restoreModules(saved) {
+        const cards = Array.isArray(saved?.cards) ? [...new Set(saved.cards.filter(id => Object.hasOwn(MODULES,id)))] : [];
+        setupModules(cards);
+        if (!saved) return;
+        for (const id of BOOSTS) if (cards.includes(id) && Number.isInteger(saved.availableBoost?.[id]))
+          availableBoost[id] = Math.max(0, Math.min(availableBoost[id],saved.availableBoost[id]));
+        stampMail = saved.stampMail & 7;
+        stamps = saved.stamps & 7;
+        teleUsed = saved.teleUsed & 7;
+        if (Array.isArray(saved.deliveredByColour) && saved.deliveredByColour.length === 3)
+          deliveredByColour = saved.deliveredByColour;
+        fourMatched = !!saved.fourMatched;
+        expressTurn = saved.expressTurn === turn ? turn : -1;
+      }
+      function requirementMet(id) {
+        if (id === "audit") return stamps === 7;
+        if (id === "links") return teleUsed === 7;
+        if (id === "open") return officeCluster(board9()) >= 3;
+        if (id === "four") return fourMatched;
+        return true;
+      }
+      function handlingCost() { return expressTurn === turn ? 0 : 1; }
+      function stampDocuments(p) {
+        const bits = cargo & 7 & ~stamps & ~stampMail;
+        if (!scenario.has("audit") || pos !== "0,0" || !bits) return false;
+        stampMail |= bits;
+        add(actor(p) + " stamped mail at Start (0 MP).");
+        return true;
+      }
+      function pairedDestination() {
+        const t = B[pos];
+        if (scenario.has("outage") || t?.type !== "t") return null;
+        return keys.find(k => k !== pos && B[k]?.type === "t" && B[k].c === t.c) || null;
+      }
+      function edgeTarget(k) {
+        return k !== pos && !!B[k] && !black(B[k]) && onRim(I9[k]);
+      }
+      function applyBoost({type,key},p) {
+        if (!availableBoost[type]) return false;
+        if (type === "edge") {
+          if (!moves || !onRim(I9[pos]) || !edgeTarget(key)) return false;
+          moves--;
+        } else if (type === "recall") {
+          if (turn >= 35 || pos === "0,0") return false;
+          key = "0,0";
+        } else if (type === "express") expressTurn = turn;
+        else return false;
+        availableBoost[type]--;
+        choosingEdge = choosingWarp = false;
+        if (key) { pos = key; trail = [key]; }
+        add(actor(p) + " used " + MODULES[type][0] + ".");
+        return true;
+      }
+      function renderModuleCart() {
+        const total = capacity + Number(extraSlot);
+        $("cartcount").textContent = load(cargo) + " / " + total;
+        let mail = [];
+        const duplicate = [0,1,2].find(i => cargo & (8 << i));
+        const colours = [0,1,2].filter(i => cargo & (1 << i));
+        const extra = duplicate ?? (load(cargo) > capacity ? colours.at(-1) : undefined);
+        if (capacity === 3) mail = [0,1,2].map(i => cartSlot(i, duplicate === undefined && extra === i));
+        else {
+          mail = colours.filter(i => duplicate !== undefined || extra !== i).map(i => cartSlot(i));
+          while (mail.length < capacity) mail.push('<div class="slot" style="--slot:#9ba79d">Empty</div>');
+        }
+        if (extraSlot) mail.push('<div class="slot" style="--slot:#806117">' + (extra === undefined ? "Extra · Empty" : "Extra · " + N[extra]) + "</div>");
+        $("cargo").innerHTML = mail.join("");
+      }
+      function renderModules() {
+        const panel = $("modulePanel");
+        panel.hidden = !selectedModules.length;
+        $("moduleActions").hidden = true;
+        if (panel.hidden) return;
+        const playing = playerTurn() && phase === "move";
+        const buttons = [];
+        const button = (label, run) => {
+          const b = document.createElement("button");
+          b.textContent = label;
+          b.onclick = () => { if (!playerTurn() || phase !== "move") return; run(); render(); save(); };
+          buttons.push(b);
+        };
+        if (playing && scenario.has("audit") && pos === "0,0" && (cargo & 7 & ~stamps & ~stampMail))
+          button("Stamp mail · 0 MP", () => stampDocuments(active));
+        const paired = pairedDestination();
+        if (playing && moves && scenario.has("links") && paired && matchedAdjacent(pos,paired))
+          button("Teleport " + "ABC"[B[pos].c] + " · 1 MP", () => step(paired,active,true));
+        if (playing && availableBoost.express) button("Express Round · 0 MP", () => applyBoost({type:"express"},active));
+        if (playing && availableBoost.recall && turn < 35 && pos !== "0,0")
+          button("Recall to Start · 0 MP", () => applyBoost({type:"recall"},active));
+        if (playing && availableBoost.edge && moves && onRim(I9[pos]) && keys.some(edgeTarget))
+          button(choosingEdge ? "Cancel Edge Jump" : "Edge Jump · 1 MP", () => {
+            choosingEdge = !choosingEdge; choosingWarp = false;
+          });
+        $("moduleActions").replaceChildren(...buttons);
+        $("moduleActions").hidden = buttons.length === 0;
+        $("moduleSummary").textContent = "Office cards" + (expressTurn === turn ? " · Express active" : "");
+        $("moduleCards").innerHTML = selectedModules.map(id => {
+          const [name,description] = MODULES[id];
+          const letters = (chars,mask) => chars.filter((_,i) => mask & (1 << i)).join(", ") || "none";
+          const state = id === "audit" ? "Delivered stamps: " + letters(N,stamps) + " · In cart: " + letters(N,stampMail)
+            : id === "links" ? "Used: " + letters(["A","B","C"],teleUsed)
+            : id === "outage" ? "Active" : scenario.has(id) ? requirementMet(id) ? "Complete" : "Open"
+            : id === "slot" ? "Active" : id === "express" && expressTurn === turn ? "Active this turn"
+            : id === "recall" && turn >= 35 ? "Expired" : availableBoost[id] ? availableBoost[id] + " use(s) left" : "Spent";
+          return '<div class="module-card"><strong>' + name + '</strong> · ' + state + '<small>' + description + '</small></div>';
+        }).join("");
+      }
+      let pendingDraft;
+      function startNew(cap,size) {
+        const counts = [$("requirementCount"),$("boostCount")].map(select => Number(select.value));
+        if (!counts.some(Boolean)) return launchGame(cap,size);
+        pendingDraft = {cap,size,counts};
+        $("draftCards").innerHTML = [REQUIREMENTS,BOOSTS].map((deck,i) => {
+          const count = counts[i];
+          if (!count) return "";
+          const drawn = shuffle([...deck]).slice(0,count+1);
+          return '<fieldset><legend>Choose ' + count + (i ? " boost(s)" : " requirement(s)") + '</legend>' +
+            drawn.map(id => '<label class="module-card"><input type="checkbox" name="draft' + i + '" value="' +
+              id + '"> <strong>' + MODULES[id][0] + '</strong><small>' + MODULES[id][1] + '</small></label>').join("") + '</fieldset>';
+        }).join("");
+        $("newDialog").close();
+        validateDraft();
+        $("draftDialog").showModal();
+      }
+      function validateDraft() {
+        const cards = pendingDraft.counts.map((_,i) => [...$("draftCards").querySelectorAll('input[name="draft' + i + '"]:checked')].map(input => input.value));
+        const conflict = cards[0].includes("links") && cards[0].includes("outage");
+        $("draftStart").disabled = conflict || !cards.every((group,i) => group.length === pendingDraft.counts[i]);
+        $("draftStatus").textContent = conflict ? "Choose either Link Test or System Outage." :
+          cards.map((group,i) => group.length + "/" + pendingDraft.counts[i] + (i ? " boosts" : " requirements")).join(" · ");
+        return cards.flat();
+      }
+      function installModuleUI() {
+        const settings = document.createElement("fieldset");
+        settings.innerHTML = '<legend>Optional office cards</legend><div class="module-options">' +
+          [["requirementCount","Requirements"],["boostCount","Boosts"]].map(([id,label]) =>
+            '<label>' + label + '<select id="' + id + '">' +
+            [0,1,2,3,4].map(n => '<option>' + n + '</option>').join("") + '</select></label>').join("") +
+          '</div><small>Draw one extra card in each active deck, then choose your cards.</small>';
+        const anchor = $("newDialog").querySelector("[data-hand-size]").closest("fieldset") ||
+          $("newDialog").querySelector("fieldset");
+        anchor.before(settings);
+        $("handpanel").before($("moduleActions"), $("modulePanel"));
+        $("draftCards").onchange = validateDraft;
+        $("draftStart").onclick = () => {
+          const cards = validateDraft();
+          if (!$("draftStart").disabled) launchGame(pendingDraft.cap,pendingDraft.size,cards);
+        };
+        function back() { $("draftDialog").close(); $("newDialog").showModal(); }
+        $("draftBack").onclick = back;
+        $("draftDialog").addEventListener("cancel", e => { e.preventDefault(); back(); });
+        $("freeSwap").onclick = () => {
+          if (!playerTurn() || phase !== "move" || !$("swapDialog").open || !availableBoost.swap) return;
+          if (!swapTile(active,swapIndex,0)) return;
+          availableBoost.swap--;
+          $("swapDialog").close();
+          render(); save();
+        };
+      }
+
       const SAVE = "paragraph4-guided-tutorial-v26";
       const TUTORIAL_SEEN = "paragraph4-guided-tutorial-v26-seen";
       const REPRIORITIZE_SEEN =
@@ -2381,6 +2742,7 @@
               trail,
               swapCount,
               reserveTurn,
+              modules: moduleSave(),
               capacity,
               handSize,
               target,
@@ -2449,6 +2811,7 @@
             active,
           } = s);
           logs = Array.isArray(logs) ? logs.filter((entry) => typeof entry === "string").map(translateSavedLog) : [];
+          restoreModules(s.modules);
           handSize = savedHandSize;
           hasGame = true;
           return true;
@@ -2462,8 +2825,10 @@
         kind = "bot",
         startingHandSize = DEFAULT_HAND_SIZE,
         localPlayers = 2,
+        cards = [],
       ) {
         session++;
+        setupModules(cards);
         choosingWarp = false;
         hasGame = true;
         playMode = kind;
@@ -2535,6 +2900,12 @@
               " document" +
               (missing === 1 ? "" : "s") +
               " left to deliver. To win, deliver all 12 documents and bring the Mail Carrier back to Start.";
+        if (scenario.size) {
+          const unmet = [...scenario].filter(id => !requirementMet(id)).map(id => MODULES[id][0]);
+          $("endSummary").textContent = score + "/12 delivered. " +
+            (pos === "0,0" ? "The Mail Carrier is back at Start. " : "The Mail Carrier did not return to Start. ") +
+            (unmet.length ? "Requirements still open: " + unmet.join(", ") + "." : "All office requirements completed.");
+        }
         $("endDelivered").textContent = score + "/12";
         $("endHome").textContent =
           distance === 0
@@ -2546,7 +2917,8 @@
       }
       function endHuman() {
         if (!playerTurn() || phase !== "move" || swapping) return;
-        choosingWarp = false;
+        choosingWarp = choosingEdge = false;
+        expressTurn = -1;
         refill(active);
         turn++;
         moves = 0;
@@ -2586,6 +2958,7 @@
           save();
           return;
         }
+        expressTurn = -1;
         let t = H[1][best.i];
         place(best.k, 1, best.i, best.r);
         botMessage =
@@ -2593,6 +2966,7 @@
         render();
         await pause(500);
         if (run !== session) return;
+        if (best.special && !applyBoost(best.special, 1)) throw Error("Invalid bot boost");
         if (best.destination) {
           if (!useWarp(best.destination, 1)) throw Error("Invalid Warp");
           botMessage = "Using Warp";
@@ -2608,9 +2982,11 @@
               kind === "pickup"
                 ? "Picking up " + N[B[pos].c].toLowerCase() + " mail"
                 : "Delivering " + N[B[pos].c].toLowerCase() + " mail";
+          } else if (action === "stamp") {
+            if (!stampDocuments(1)) throw Error("Invalid stamp");
           } else {
             let old = pos;
-            if (!step(action, 1)) throw Error("Invalid bot move");
+            if (!step(action, 1, scenario.has("links"))) throw Error("Invalid bot move");
             botMessage = matchedAdjacent(old, action)
               ? "Moving the Mail Carrier"
               : "Teleporting via " + "ABC"[B[old].c];
@@ -2620,6 +2996,7 @@
           if (run !== session) return;
         }
         let oldSwaps = swapCount;
+        if (availableBoost.swap) useFreeSwaps(1);
         botSwap9(1);
         if (swapCount !== oldSwaps) {
           botMessage =
@@ -2664,8 +3041,8 @@
         );
       const docIcon =
         '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m3 5 7 6 7-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
-      function cartSlot(i) {
-        let full = !!(cargo & (1 << i));
+      function cartSlot(i, empty = false) {
+        let full = !empty && !!(cargo & (1 << i));
         return `<div class="slot ${full ? "filled" : ""} ${i === 2 ? "yellow" : ""}" style="--slot:${C[i]}" aria-label="${N[i]} ${full ? "document" : "empty"}">${full ? docIcon : ""}${N[i]}${full ? "" : " –"}</div>`;
       }
       function bestRotation(k, t, preferred = 0) {
@@ -2687,7 +3064,7 @@
               ? neighbors(pos)
               : [],
           documentAction =
-            !locked && phase === "move" && moves > 0 && !swapping && !choosingWarp
+            !locked && phase === "move" && moves >= handlingCost() && !swapping && !choosingWarp && !choosingEdge
               ? handling()
               : null,
           selected = !locked && phase === "place" ? H[active][sel] : null;
@@ -2696,7 +3073,7 @@
             t = B[k],
             can = !!selected && legal(k),
             walk = walks.includes(k),
-            warp = choosingWarp && warpDestination(k),
+            warp = choosingWarp && warpDestination(k) || choosingEdge && edgeTarget(k),
             preview = can && target === k,
             mp = can
               ? count(k, {
@@ -2706,7 +3083,7 @@
               : 0;
           let act = k === pos && !!documentAction;
           let name = t ? label(t) : can ? `Open space, ${mp} MP` : "Empty space";
-          if (warp) name += " · Warp 0 MP";
+          if (warp) name += choosingEdge ? " · Edge Jump 1 MP" : " · Warp 0 MP";
           if (walk)
             name +=
               " · " +
@@ -2716,7 +3093,7 @@
             name +=
               " · " +
               (documentAction === "pickup" ? "Pick up" : "Deliver") +
-              " 1 MP";
+              " " + handlingCost() + " MP";
           if (preview) name += " · Tap to rotate";
           svg += `<g data-k="${k}" class="${can || walk || act || warp ? "clickable" : ""}" ${can || walk || act || warp ? `role="button" tabindex="0" aria-label="${esc(name)}"` : ""}>`;
           if (t) {
@@ -2730,7 +3107,7 @@
             );
             if (warp) svg += `<polygon class="warp-target" points="${points(x, y, 29)}" fill="none" pointer-events="none"/>`;
             if (act) {
-              svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#173c2e" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.5"/><rect x="${x - 23}" y="${y + 13}" width="46" height="15" rx="7" fill="#245b46"/><text x="${x}" y="${y + 23.5}" text-anchor="middle" font-size="9" font-weight="800" fill="white">${documentAction === "pickup" ? "PICK UP · 1" : "DELIVER · 1"}</text>`;
+              svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#173c2e" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.5"/><rect x="${x - 23}" y="${y + 13}" width="46" height="15" rx="7" fill="#245b46"/><text x="${x}" y="${y + 23.5}" text-anchor="middle" font-size="9" font-weight="800" fill="white">${documentAction === "pickup" ? "PICK UP" : "DELIVER"} · ${handlingCost()}</text>`;
             }
             if (walk) {
               svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#183e30" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.6"/><circle cx="${x + 17}" cy="${y + 16}" r="8" fill="#245b46" stroke="white" stroke-width="1.2"/><text x="${x + 17}" y="${y + 19.5}" text-anchor="middle" font-size="11" font-weight="800" fill="white">${matchedAdjacent(pos, k) ? "→" : "↯"}</text>`;
@@ -2805,24 +3182,13 @@
                 ? "Watch the bot's actions"
                 : "";
         renderBoard();
-        $("cartcount").textContent = load(cargo) + " / " + capacity;
-        $("cargo").innerHTML =
-          capacity === 3
-            ? C.map((_, i) => cartSlot(i)).join("")
-            : [
-                ...C.map((_, i) => i)
-                  .filter((i) => cargo & (1 << i))
-                  .map(cartSlot),
-                ...Array.from(
-                  { length: 2 - load(cargo) },
-                  () => '<div class="slot" style="--slot:#9ba79d">Empty</div>',
-                ),
-              ].join("");
+        renderModuleCart();
+        renderModules();
         $("mode").textContent =
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v38";
+          " · v39";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -2833,10 +3199,10 @@
         $("botHand").textContent = playMode === "bot"
           ? actor(1) + ": " + H[1].length + " hidden"
           : "";
-        let maySwap = human && phase === "move" && canSwap(active);
+        let maySwap = human && phase === "move" && canSwap(active, availableBoost.swap ? 0 : 2);
         let hand = (locked || phase === "end" ? [] : H[active]).map(
           (t, i) =>
-            `<button class="tile ${i === sel && phase === "place" ? "selected" : ""} ${maySwap ? "swap-ready" : ""}" data-i="${i}" ${!human || (phase !== "place" && !maySwap) ? "disabled" : ""} aria-label="${esc(label(t) + (maySwap ? " · reprioritise for 2 MP" : ""))}" aria-pressed="${i === sel && phase === "place"}"><svg viewBox="0 0 80 74" aria-hidden="true">${hex({ ...t, rot: phase === "place" && i === sel ? rot : 0 }, 40, 37, 32)}</svg><span>${esc(label(t))}</span>${maySwap ? '<span class="swap-label">↻ Reprioritise · 2 MP</span>' : ""}</button>`,
+            `<button class="tile ${i === sel && phase === "place" ? "selected" : ""} ${maySwap ? "swap-ready" : ""}" data-i="${i}" ${!human || (phase !== "place" && !maySwap) ? "disabled" : ""} aria-label="${esc(label(t) + (maySwap ? " · reprioritise" : ""))}" aria-pressed="${i === sel && phase === "place"}"><svg viewBox="0 0 80 74" aria-hidden="true">${hex({ ...t, rot: phase === "place" && i === sel ? rot : 0 }, 40, 37, 32)}</svg><span>${esc(label(t))}</span>${maySwap ? '<span class="swap-label">↻ Reprioritise</span>' : ""}</button>`,
         );
         while (hand.length < handSize)
           hand.push(
@@ -2859,7 +3225,7 @@
                   render();
                   save();
                   guideEvent("hand", i);
-                } else if (phase === "move" && canSwap(active)) {
+                } else if (phase === "move" && canSwap(active, availableBoost.swap ? 0 : 2)) {
                   openSwap(i);
                   reprioritizeGuideEvent("select");
                 }
@@ -2896,7 +3262,7 @@
           ? "Cancel<small>Warp</small>"
           : warpIcon + (canWarp() ? "Warp" : "<small>Next turn</small>");
         $("reserve").setAttribute("aria-label", choosingWarp ? "Cancel warp" : "Choose a warp destination");
-        let action = human && phase === "move" && moves > 0 ? handling() : null;
+        let action = human && phase === "move" && moves >= handlingCost() ? handling() : null;
         let title, sub, badge;
         if (locked) {
           badge = "↔";
@@ -2913,12 +3279,12 @@
             : "Select a tile and tap a green space.";
         } else if (phase === "move") {
           badge = "2";
-          title = choosingWarp ? "Choose a warp destination" : swapping
+          title = choosingEdge ? "Choose an outer-ring tile" : choosingWarp ? "Choose a warp destination" : swapping
             ? "Reprioritise your hand"
             : moves
               ? "Spend your " + moves + " MP"
               : "No MP left";
-          sub = choosingWarp ? "Tap a tile outlined in purple. Warp costs 0 MP." : swapping
+          sub = choosingEdge ? "Tap a purple tile. Edge Jump costs 1 MP." : choosingWarp ? "Tap a tile outlined in purple. Warp costs 0 MP." : action && handlingCost() === 0 ? "Express Round · Tap your space to handle mail for 0 MP." : swapping
             ? "Select a tile and confirm. You may draw it again."
             : !moves
               ? canWarp()
@@ -2929,7 +3295,7 @@
                     ? "Tap the Mail Carrier's space to pick up · 1 MP."
                     : "Tap the Mail Carrier's space to deliver · 1 MP.") +
                   " Or move on."
-                : B[pos].type === "p" && B[pos].token && load(cargo) >= capacity
+                : B[pos].type === "p" && B[pos].token && load(cargo) >= capacity + Number(extraSlot)
                   ? "The Mail Cart is full. Deliver a document first."
                   : neighbors(pos).length
                     ? "Tap a space outlined in white to move."
@@ -2965,6 +3331,10 @@
       }
       function clickBoard(k) {
         if (!playerTurn() || $("swapDialog").open) return;
+        if (choosingEdge) {
+          if (applyBoost({type:"edge",key:k},active)) { render();save(); }
+          return;
+        }
         if (choosingWarp) {
           if (useWarp(k, active)) { render(); save(); }
           return;
@@ -2982,7 +3352,7 @@
           save();
           guideEvent("target");
         } else if (phase === "move" && !swapping) {
-          if (k === pos && moves > 0) {
+          if (k === pos && moves >= handlingCost()) {
             if (handle(active)) {
               render();
               save();
@@ -3001,13 +3371,15 @@
           !playerTurn() ||
           choosingWarp ||
           phase !== "move" ||
-          !canSwap(active) ||
+          !canSwap(active, availableBoost.swap ? 0 : 2) ||
           !H[active][i]
         )
           return;
         swapIndex = i;
         $("swapPreview").innerHTML = hex(H[active][i], 40, 37, 32);
         $("swapName").textContent = label(H[active][i]);
+        $("freeSwap").hidden = !availableBoost.swap;
+        $("confirmSwap").disabled = !canSwap(active);
         $("swapDialog").showModal();
       }
       $("swapDialog").addEventListener("close", () => {
@@ -3057,6 +3429,7 @@
       $("reserve").onclick = () => {
         if ($("reserve").disabled || $("swapDialog").open) return;
         choosingWarp = !choosingWarp;
+        choosingEdge = false;
         render();
       };
       const tutorialSteps = [
@@ -3296,6 +3669,7 @@
           guideActive ||
           !playerTurn() ||
           phase !== "move" ||
+          selectedModules.length ||
           !canSwap(active) ||
           reprioritizeAlreadySeen()
         )
@@ -3357,11 +3731,13 @@
         $("resetNote").hidden = !hasGame;
         $("newDialog").showModal();
       }
-      function startNew(cap, size) {
+      function launchGame(cap, size, cards = []) {
         const kind = $("modeSolo").checked ? "solo" : $("modeLocal").checked ? "local" : "bot";
         const first = kind === "bot" && !guidePending && Math.random() >= 0.5 ? 1 : 0;
-        $("newDialog").close();
-        init(cap, first, kind, size, Number($("localCount").value));
+        if ($("draftDialog").open) $("draftDialog").close();
+        if ($("newDialog").open) $("newDialog").close();
+        if (cards.length) guidePending = false;
+        init(cap, first, kind, size, Number($("localCount").value), cards);
         if (guidePending && !locked) startGuide();
       }
       function updateLocalSetup() {
@@ -3373,6 +3749,7 @@
         if (!hasGame) e.preventDefault();
       });
       $("new").onclick = openNew;
+      installModuleUI();
       function fullscreenActive() {
         return document.fullscreenElement || document.webkitFullscreenElement;
       }
