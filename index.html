@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="da">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v32</title>
+    <title>According to Paragraph 4 · Guided Tutorial v33</title>
     <style>
       :root {
         color-scheme: light;
@@ -1193,7 +1193,7 @@
       <header class="top">
         <div>
           <div class="eyebrow">
-            2 personer · 20 min · 8+
+            2 players · 20 min · ages 8+
             <span class="designer">Designer: Svend Buus</span>
           </div>
           <h1>According to Paragraph 4</h1>
@@ -1202,19 +1202,19 @@
           <button
             id="fullscreen"
             class="fullscreen"
-            aria-label="Vis i fuld skærm"
-            title="Fuld skærm"
+            aria-label="Enter fullscreen"
+            title="Fullscreen"
           >
             ⛶</button
-          ><button id="help" aria-label="Spilleregler">?</button
+          ><button id="help" aria-label="Rules">?</button
           ><button
             id="history"
             class="historyicon"
-            aria-label="Hændelser"
-            title="Hændelser"
+            aria-label="Activity log"
+            title="Activity log"
           >
             ☰</button
-          ><button id="new" class="newlabel">Nyt spil</button>
+          ><button id="new" class="newlabel">New game</button>
         </div>
       </header>
       <div class="stats" id="stats"></div>
@@ -1229,41 +1229,41 @@
               id="board"
               class="board"
               viewBox="40 27 400 360"
-              aria-label="Spillebræt med 37 hexagonfelter"
+              aria-label="Game board with 37 hexagonal spaces"
             ></svg
             ><button
               id="boardCommit"
               class="board-commit"
               hidden
-              aria-label="Bekræft placering"
+              aria-label="Confirm placement"
             >
-              <strong aria-hidden="true">✓</strong><span>Placér</span>
+              <strong aria-hidden="true">✓</strong><span>Place</span>
             </button>
           </div>
           <div class="legend">
-            <span><b>▣</b> Hent</span><span><b>◎</b> Aflever</span
-            ><span><b>✓</b> Leveret</span><span><b>Ⓐ</b> Teleport</span
+            <span><b>▣</b> Pick up</span><span><b>◎</b> Aflever</span
+            ><span><b>✓</b> Delivered</span><span><b>Ⓐ</b> Teleport</span
             ><span><b>⌂</b> Start</span>
           </div>
         </section>
         <section class="side">
           <div class="cart">
             <div class="cartlabel">
-              POSTVOGN<strong id="cartcount"></strong>
+              MAIL CART<strong id="cartcount"></strong>
             </div>
             <div class="slots" id="cargo"></div>
             <button
               id="reserve"
               class="reserve-chip"
               hidden
-              aria-label="Vælg destination for warp"
+              aria-label="Choose a warp destination"
             >
               Warp
             </button>
           </div>
           <div class="handpanel" id="handpanel">
             <div class="handhead">
-              <span id="handtitle">Din hånd</span><span id="botHand"></span>
+              <span id="handtitle">Your hand</span><span id="botHand"></span>
             </div>
             <div class="hand" id="hand"></div>
           </div>
@@ -1283,13 +1283,12 @@
       <button id="guideStop" class="guide-stop">Stop guide</button>
     </aside>
     <dialog id="newDialog" aria-labelledby="newTitle">
-      <h2 id="newTitle">Ny arbejdsdag</h2>
+      <h2 id="newTitle">New workday</h2>
       <p>
-        <b>2 personer · 20 minutter · 8+</b><br />Én fælles opgave: lever alle
-        12 dokumenter og kom hjem.<br /><small>Designer: Svend Buus</small>
+        <b>2 players · 20 minutes · ages 8+</b><br />One shared goal: deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
       </p>
       <fieldset>
-        <legend>Spiltype</legend>
+        <legend>Game mode</legend>
         <div class="modechoices">
           <label
             ><input
@@ -1299,7 +1298,7 @@
               value="bot"
               checked
             /><span
-              ><b>Med bot</b><small>Dig og den digitale kollega.</small></span
+              ><b>With a bot</b><small>You and a digital colleague.</small></span
             ></label
           ><label
             ><input
@@ -1309,33 +1308,33 @@
               value="local"
             /><span
               ><b>Local co-op</b
-              ><small>To personer på samme enhed.</small></span
+              ><small>Two players on the same device.</small></span
             ></label
           >
         </div>
       </fieldset>
       <fieldset>
-        <legend>Vælg sværhedsgrad og start</legend>
+        <legend>Choose your setup and start</legend>
         <div class="choices">
           <button data-hand-size="3" data-capacity="3">
-            3 håndbrikker · Nem postvogn<small>Op til 3 dokumenter.</small>
+            3 tiles per player · Easy Mail Cart<small>Up to 3 documents.</small>
           </button>
           <button data-hand-size="3" data-capacity="2">
-            3 håndbrikker · Svær postvogn<small>Op til 2 dokumenter.</small>
+            3 tiles per player · Hard Mail Cart<small>Up to 2 documents.</small>
           </button>
           <button class="primary" data-hand-size="2" data-capacity="3">
-            2 håndbrikker · Nem postvogn<small>Op til 3 dokumenter · standard.</small>
+            2 tiles per player · Easy Mail Cart<small>Up to 3 documents · default.</small>
           </button>
           <button data-hand-size="2" data-capacity="2">
-            2 håndbrikker · Svær postvogn<small>Op til 2 dokumenter.</small>
+            2 tiles per player · Hard Mail Cart<small>Up to 2 documents.</small>
           </button>
         </div>
       </fieldset>
       <p id="resetNote" style="font-size: 12px; color: var(--muted)">
-        Et nyt spil erstatter det nuværende.
+        Starting a new game replaces your current game.
       </p>
       <button id="cancelNew" class="close" data-close="newDialog">
-        Annullér
+        Cancel
       </button>
     </dialog>
     <dialog
@@ -1345,15 +1344,15 @@
     >
       <div class="tutorial-top">
         <span id="tutorialStep" class="tutorial-step"></span
-        ><button id="tutorialSkip" class="tutorial-skip">Spring over</button>
+        ><button id="tutorialSkip" class="tutorial-skip">Skip</button>
       </div>
       <div id="tutorialVisual" class="tutorial-visual" aria-hidden="true"></div>
       <h2 id="tutorialTitle"></h2>
       <p id="tutorialText"></p>
       <div id="tutorialDots" class="tutorial-dots" aria-hidden="true"></div>
       <div class="tutorial-actions">
-        <button id="tutorialBack">Tilbage</button
-        ><button id="tutorialNext" class="primary">Næste</button>
+        <button id="tutorialBack">Back</button
+        ><button id="tutorialNext" class="primary">Next</button>
       </div>
     </dialog>
     <dialog
@@ -1363,84 +1362,58 @@
     >
       <div class="passicon" aria-hidden="true">⇄</div>
       <div class="turnnumber" id="passTurn"></div>
-      <h2 id="passTitle">Giv enheden videre</h2>
+      <h2 id="passTitle">Pass the device</h2>
       <p id="passText"></p>
       <p style="color: var(--muted); font-size: 12px">
-        Håndbrikkerne er skjult, indtil du er klar. Den anden spiller må ikke
-        kigge med.
+        Your hand is hidden until you are ready. Ask the other player to look away.
       </p>
       <button id="reveal" class="primary" autofocus>
-        Jeg er klar · vis min hånd
+        I'm ready · show my hand
       </button>
     </dialog>
     <dialog id="helpDialog">
-      <h2>Sådan spiller du</h2>
+      <h2>How to play</h2>
       <div class="rules">
         <p>
-          <b>Mål:</b> Lever alle 12 dokumenter og få postbuddet hjem til start,
-          når den 36. tur er slut.
+          <b>Goal:</b> Deliver all 12 documents and get the Mail Carrier back to Start by the end of turn 36.
         </p>
         <ol>
           <li>
-            Vælg en brik fra din hånd. Tryk på et ledigt nabofelt. Brikken
-            drejes automatisk til flest matchende kanter. Tryk på
-            forhåndsvisningen for at rotere 60° ad gangen, og tryk på fluebenet
-            på brættet for at placere. Hver matchende kant giver 1 MP.
+            Select a tile from your hand and tap an empty space next to a placed tile or Start. The preview automatically rotates to maximise matching edges. Tap the preview to rotate it 60° at a time, then tap the tick on the board to place it. Each matching edge earns 1 movement point (MP).
           </li>
           <li>
-            Brug MP i valgfri rækkefølge. Tryk på et markeret felt for at flytte
-            postbuddet. Kun matchende farvekanter kan krydses.
+            Spend MP in any order. Tap a highlighted space to move the Mail Carrier. You can only cross edges of matching colours.
           </li>
           <li>
-            Hent eller aflever ved at trykke på det felt, postbuddet står på,
-            når en dokumenthandling er mulig. Begge handlinger koster 1 MP.
+            Tap the Mail Carrier's current space to pick up or deliver a document when the action is available. Each action costs 1 MP.
           </li>
           <li>
-            Teleportere A, B og C forbinder deres par i begge retninger for 1
-            MP, når begge er placeret.
+            Once both teleporters of a pair (A, B or C) are placed, move between them in either direction for 1 MP.
           </li>
           <li>
-            Omprioritér for 2 MP: tryk på en håndbrik i bevægelsesfasen og
-            bekræft, læg den tilbage i posen og træk en tilfældig erstatning.
-            Posen skal indeholde mindst én anden brik.
+            Reprioritise for 2 MP: during the action phase, select a tile in your hand and confirm. Return it to the bag and draw a random replacement. The bag must already contain at least one other tile.
           </li>
           <li>
-            Den sorte brik kan ikke krydses og giver 0 MP ved placering. Til
-            gengæld får holdet én fælles warp. I bevægelsesfasen på en senere tur
-            kan I én gang flytte postbuddet gratis til en anden placeret, farvet
-            brik. Startfeltet er undtaget. Warp kan bruges ved 0 MP.
+            The black tile cannot be entered or crossed and earns 0 MP. It gives the team one shared Warp. During the action phase of a later turn, move the Mail Carrier for free to another placed coloured tile, excluding Start. You can use Warp with 0 MP left.
           </li>
           <li>
-            Afslut turen med pilen samme sted som fluebenet. Ubrugte MP
-            bortfalder, hånden fyldes op til den valgte håndstørrelse, og kollegaen spiller.
+            Tap the arrow on the board to end your turn. Unspent MP expire. Refill to your chosen hand size if possible, then your colleague takes their turn.
           </li>
         </ol>
         <p>
-          Vælg to eller tre håndbrikker pr. spiller, når I starter. Nem postvogn
-          rummer højst tre dokumenter, ét af hver farve. Svær postvogn rummer
-          højst to dokumenter i forskellige farver.
-          Hver pickup og delivery kan kun bruges én gang. Brikkens symbolfarve
-          er uafhængig af kantfarverne. To kontorbrikker har spejlvendte
-          trefarvede mønstre, tre er almindelige tofarvede, og én er sort.
+          Choose two or three tiles per player at setup. The Easy Mail Cart holds up to three documents, one of each colour. The Hard Mail Cart holds up to two documents of different colours. Each Pickup and Delivery tile can be used once. Symbol colours are independent of edge colours. Two office tiles have mirrored three-colour patterns, three are two-colour tiles, and one is black.
         </p>
         <p>
-          I botspil prioriterer kollegaen at aflevere flest mulige dokumenter
-          på sin tur. Ved lige mange afleveringer kan hjemturen afgøre valget.
-          Kollegaen kan ikke
-          se din hånd eller posens indhold. I local co-op spiller I skiftevis på
-          samme enhed. Giv enheden videre, når dialogen vises. Tryk først på
-          “Jeg er klar”, når den anden spiller ikke kan se skærmen. I må tale om
-          brikkerne, men ikke vise dem. Omprioriteringer afslører ikke de
-          skjulte brikker i den fælles log.
+          The bot prioritises making as many deliveries as possible on its turn. Returning to Start can break a tie between plans with the same number of deliveries. The bot cannot see your hand or the bag contents. In local co-op, pass the device when prompted and reveal your hand once the other player looks away. You may discuss your tiles while keeping them hidden. Reprioritising keeps hidden tiles out of the shared log.
         </p>
       </div>
-      <button id="replayTutorial">Se introduktionen igen</button
+      <button id="replayTutorial">Replay the tutorial</button
       ><button class="close primary" data-close="helpDialog">
-        Tilbage til spillet
+        Back to the game
       </button>
     </dialog>
     <dialog id="swapDialog" aria-labelledby="swapTitle">
-      <h2 id="swapTitle">Omprioritér brikken?</h2>
+      <h2 id="swapTitle">Reprioritise this tile?</h2>
       <svg
         id="swapPreview"
         class="swap-preview"
@@ -1449,22 +1422,20 @@
       ></svg>
       <p id="swapName" style="text-align: center; font-weight: 750"></p>
       <p>
-        Betal 2 MP, læg brikken tilbage i posen og træk en ny. Du kan trække
-        samme brik igen.
+        Spend 2 MP to return this tile to the bag and draw a replacement. You may draw the same tile again.
       </p>
       <div id="swapGuideHint" hidden>
-        <strong>Guidet handling</strong>Bekræft omprioriteringen for at betale 2
-        MP og trække en ny tilfældig brik.
+        <strong>Guided action</strong>Confirm to spend 2 MP and draw a random replacement.
       </div>
       <div class="choices">
-        <button class="primary" id="confirmSwap">Omprioritér · 2 MP</button
-        ><button data-close="swapDialog">Behold brikken</button>
+        <button class="primary" id="confirmSwap">Reprioritise · 2 MP</button
+        ><button data-close="swapDialog">Keep tile</button>
       </div>
     </dialog>
     <dialog id="historyDialog">
-      <h2>Hændelser</h2>
+      <h2>Activity log</h2>
       <div id="fullLog"></div>
-      <button class="close" data-close="historyDialog">Luk</button>
+      <button class="close" data-close="historyDialog">Close</button>
     </dialog>
     <dialog
       id="endDialog"
@@ -1475,18 +1446,18 @@
       <h2 id="endTitle"></h2>
       <p id="endSummary" class="end-summary"></p>
       <div class="end-score">
-        <div><small>Dokumenter</small><strong id="endDelivered"></strong></div>
-        <div><small>Slutposition</small><strong id="endHome"></strong></div>
+        <div><small>Documents</small><strong id="endDelivered"></strong></div>
+        <div><small>Final position</small><strong id="endHome"></strong></div>
       </div>
       <div class="choices">
-        <button id="endNew" class="primary">Spil igen</button>
-        <button id="endReview">Se det færdige bræt</button>
+        <button id="endNew" class="primary">Play again</button>
+        <button id="endReview">View final board</button>
       </div>
     </dialog>
-    <noscript>Åbn HTML-filen i en browser med JavaScript slået til.</noscript>
+    <noscript>Open this HTML file in a browser with JavaScript enabled.</noscript>
     <script>
       const C = ["#3678c4", "#cf5156", "#d9a51f"],
-        N = ["Blå", "Rød", "Gul"],
+        N = ["Blue", "Red", "Yellow"],
         D = [
           [1, 0],
           [0, 1],
@@ -1632,7 +1603,7 @@
         choosingWarp = false;
         pos = k;
         trail = [k];
-        add(actor(p) + " brugte warp til " + label(B[k]) + " (0 MP).");
+        add(actor(p) + " used Warp to reach " + label(B[k]) + " (0 MP).");
         return true;
       }
       function place(k, p, i, r) {
@@ -1642,18 +1613,18 @@
         last = k;
         trail = [pos];
         moves = n;
-        add(actor(p) + " lagde " + label(t) + " · " + n + " MP.");
+        add(actor(p) + " placed " + label(t) + " · " + n + " MP.");
         if (black(t)) {
           reserveTurn = turn;
-          add("Warp optjent: klar fra næste tur.");
+          add("Warp earned. Available from next turn.");
         }
         return n;
       }
       function label(t) {
         return t.type === "p"
-          ? N[t.c] + " post"
+          ? N[t.c] + " Pickup"
           : t.type === "d"
-            ? N[t.c] + " afdeling"
+            ? N[t.c] + " Delivery"
             : t.type === "s"
               ? "Start"
               : t.type === "t"
@@ -1661,8 +1632,8 @@
                 : black(t)
                   ? "Warp"
                   : new Set(t.e).size === 3
-                    ? "Trefarvet kontor"
-                    : "Kontor";
+                    ? "Three-colour office"
+                    : "Office";
       }
       const load = (car) =>
         Number(!!(car & 1)) + Number(!!(car & 2)) + Number(!!(car & 4));
@@ -1686,13 +1657,13 @@
         if (action === "pickup") {
           cargo |= bit;
           t.token = false;
-          add(actor(p) + " hentede " + N[t.c].toLowerCase() + " post (1 MP).");
+          add(actor(p) + " picked up " + N[t.c].toLowerCase() + " mail (1 MP).");
         } else {
           t.used = true;
           cargo &= ~bit;
           score++;
           add(
-            actor(p) + " afleverede " + N[t.c].toLowerCase() + " post (1 MP).",
+            actor(p) + " delivered " + N[t.c].toLowerCase() + " mail (1 MP).",
           );
         }
         return true;
@@ -1700,7 +1671,7 @@
       function step(k, p) {
         if (!moves || !neighbors(pos).includes(k)) return false;
         if (!D.some((_, i) => adj(pos, i) === k))
-          add(actor(p) + " teleporterede via " + "ABC"[B[pos].c] + ".");
+          add(actor(p) + " teleported via " + "ABC"[B[pos].c] + ".");
         pos = k;
         trail.push(k);
         moves--;
@@ -1724,10 +1695,10 @@
         swapCount++;
         add(
           playMode === "local"
-            ? actor(p) + " omprioriterede en skjult brik (2 MP)."
+            ? actor(p) + " reprioritised a hidden tile (2 MP)."
             : p
-              ? "Kollegaen omprioriterede en skjult brik (2 MP)."
-              : "Du omprioriterede " +
+              ? "The bot reprioritised a hidden tile (2 MP)."
+              : "You reprioritised " +
                 label(old) +
                 " → " +
                 label(fresh) +
@@ -2310,10 +2281,10 @@
         hasGame = false;
       function actor(p) {
         return playMode === "local"
-          ? "Spiller " + (p + 1)
+          ? "Player " + (p + 1)
           : p
-            ? "Kollegaen"
-            : "Du";
+            ? "The bot"
+            : "You";
       }
       function playerTurn() {
         return !locked && (phase === "place" || phase === "move");
@@ -2323,10 +2294,10 @@
         document.body.classList.add("privacy");
         render();
         save();
-        $("passTurn").textContent = "Tur " + (turn + 1) + " af 36";
-        $("passTitle").textContent = "Spiller " + (active + 1) + " · din tur";
+        $("passTurn").textContent = "Turn " + (turn + 1) + " of 36";
+        $("passTitle").textContent = "Player " + (active + 1) + " · your turn";
         $("passText").textContent =
-          "Giv enheden til spiller " + (active + 1) + ".";
+          "Pass the device to Player " + (active + 1) + ".";
         if (!$("passDialog").open) $("passDialog").showModal();
         $("reveal").focus();
       }
@@ -2473,10 +2444,10 @@
         target = null;
         swapping = false;
         phase = kind === "bot" && first ? "bot" : "place";
-        logs = ["Ny arbejdsdag. " + actor(first) + " starter."];
+        logs = ["New workday. " + actor(first) + " goes first."];
         last = null;
         trail = [];
-        botMessage = "Vælger en brik og planlægger ruten…";
+        botMessage = "Choosing a tile and planning a route…";
         if (locked) showPass();
         else {
           render();
@@ -2488,12 +2459,12 @@
         if (turn < 36) return false;
         phase = "end";
         add(
-          "Arbejdsdagen er slut: " +
+          "The workday is over: " +
             score +
-            "/12 leveret. " +
+            "/12 delivered. " +
             (pos === "0,0"
-              ? "Postbuddet er hjemme."
-              : "Postbuddet nåede ikke hjem."),
+              ? "The Mail Carrier is back at Start."
+              : "The Mail Carrier did not return to Start."),
         );
         render();
         save();
@@ -2510,25 +2481,25 @@
           missing = 12 - score;
         $("endIcon").textContent = won ? "✓" : "!";
         $("endTitle").textContent = won
-          ? "I vandt arbejdsdagen!"
+          ? "You won!"
           : score === 12
-            ? "Så tæt på!"
-            : "Arbejdsdagen er slut";
+            ? "So close!"
+            : "The workday is over";
         $("endSummary").textContent = won
-          ? "Alle 12 dokumenter blev leveret, og postbuddet kom hjem til start. Begge sejrskrav er opfyldt."
+          ? "You delivered all 12 documents and brought the Mail Carrier back to Start."
           : score === 12
-            ? "Alle dokumenter blev leveret, men postbuddet nåede ikke hjem. For at vinde skal begge dele lykkes inden tur 36."
+            ? "You delivered all 12 documents. To win, the Mail Carrier must also be back at Start by the end of turn 36."
             : missing +
-              " dokument" +
-              (missing === 1 ? "" : "er") +
-              " manglede at blive leveret. For at vinde skal alle 12 leveres, og postbuddet skal hjem til start.";
+              " document" +
+              (missing === 1 ? "" : "s") +
+              " left to deliver. To win, deliver all 12 documents and bring the Mail Carrier back to Start.";
         $("endDelivered").textContent = score + "/12";
         $("endHome").textContent =
           distance === 0
-            ? "Hjemme"
+            ? "At Start"
             : distance === null
-              ? "Ingen rute"
-              : distance + " MP væk";
+              ? "No route"
+              : distance + " MP away";
         if (!$("endDialog").open) $("endDialog").showModal();
       }
       function endHuman() {
@@ -2549,7 +2520,7 @@
           return;
         }
         phase = "bot";
-        botMessage = "Vælger en brik og planlægger ruten…";
+        botMessage = "Choosing a tile and planning a route…";
         render();
         save();
         bot();
@@ -2562,7 +2533,7 @@
         let best = chooseTurn9(1);
         if (!best) {
           phase = "end";
-          add("Ingen lovlig brikplacering.");
+          add("No legal tile placement.");
           render();
           save();
           return;
@@ -2570,13 +2541,13 @@
         let t = H[1][best.i];
         place(best.k, 1, best.i, best.r);
         botMessage =
-          "Placerede " + label(t).toLowerCase() + " · " + moves + " MP";
+          "Placed " + label(t).toLowerCase() + " · " + moves + " MP";
         render();
         await pause(500);
         if (run !== session) return;
         if (best.destination) {
-          if (!useWarp(best.destination, 1)) throw Error("Ugyldig warp");
-          botMessage = "Bruger warp";
+          if (!useWarp(best.destination, 1)) throw Error("Invalid Warp");
+          botMessage = "Using Warp";
           render();
           await pause(350);
           if (run !== session) return;
@@ -2584,17 +2555,17 @@
         for (let action of best.plan.path) {
           if (action === "handle") {
             let kind = handling();
-            if (!handle(1)) throw Error("Ugyldig bot-handling");
+            if (!handle(1)) throw Error("Invalid bot action");
             botMessage =
               kind === "pickup"
-                ? "Henter " + N[B[pos].c].toLowerCase() + " post"
-                : "Afleverer " + N[B[pos].c].toLowerCase() + " post";
+                ? "Picking up " + N[B[pos].c].toLowerCase() + " mail"
+                : "Delivering " + N[B[pos].c].toLowerCase() + " mail";
           } else {
             let old = pos;
-            if (!step(action, 1)) throw Error("Ugyldig bot-bevægelse");
+            if (!step(action, 1)) throw Error("Invalid bot move");
             botMessage = matchedAdjacent(old, action)
-              ? "Flytter postbuddet"
-              : "Teleporterer via " + "ABC"[B[old].c];
+              ? "Moving the Mail Carrier"
+              : "Teleporting via " + "ABC"[B[old].c];
           }
           render();
           await pause(230);
@@ -2604,10 +2575,10 @@
         botSwap9(1);
         if (swapCount !== oldSwaps) {
           botMessage =
-            "Omprioriterer " +
+            "Reprioritising " +
             (swapCount - oldSwaps) +
-            " brik" +
-            (swapCount - oldSwaps === 1 ? "" : "ker");
+            " tile" +
+            (swapCount - oldSwaps === 1 ? "" : "s");
           render();
           await pause(300);
           if (run !== session) return;
@@ -2647,7 +2618,7 @@
         '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m3 5 7 6 7-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
       function cartSlot(i) {
         let full = !!(cargo & (1 << i));
-        return `<div class="slot ${full ? "filled" : ""} ${i === 2 ? "yellow" : ""}" style="--slot:${C[i]}" aria-label="${N[i]} ${full ? "dokument" : "ledig"}">${full ? docIcon : ""}${N[i]}${full ? "" : " –"}</div>`;
+        return `<div class="slot ${full ? "filled" : ""} ${i === 2 ? "yellow" : ""}" style="--slot:${C[i]}" aria-label="${N[i]} ${full ? "document" : "empty"}">${full ? docIcon : ""}${N[i]}${full ? "" : " –"}</div>`;
       }
       function bestRotation(k, t, preferred = 0) {
         let best = preferred,
@@ -2686,19 +2657,19 @@
                 })[0]
               : 0;
           let act = k === pos && !!documentAction;
-          let name = t ? label(t) : can ? `Ledigt felt, ${mp} MP` : "Tomt felt";
+          let name = t ? label(t) : can ? `Open space, ${mp} MP` : "Empty space";
           if (warp) name += " · Warp 0 MP";
           if (walk)
             name +=
               " · " +
-              (matchedAdjacent(pos, k) ? "Flyt" : "Teleportér") +
+              (matchedAdjacent(pos, k) ? "Move" : "Teleport") +
               " 1 MP";
           if (act)
             name +=
               " · " +
-              (documentAction === "pickup" ? "Hent" : "Aflever") +
+              (documentAction === "pickup" ? "Pick up" : "Deliver") +
               " 1 MP";
-          if (preview) name += " · Tryk for at rotere";
+          if (preview) name += " · Tap to rotate";
           svg += `<g data-k="${k}" class="${can || walk || act || warp ? "clickable" : ""}" ${can || walk || act || warp ? `role="button" tabindex="0" aria-label="${esc(name)}"` : ""}>`;
           if (t) {
             svg += hex(
@@ -2711,7 +2682,7 @@
             );
             if (warp) svg += `<polygon class="warp-target" points="${points(x, y, 29)}" fill="none" pointer-events="none"/>`;
             if (act) {
-              svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#173c2e" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.5"/><rect x="${x - 23}" y="${y + 13}" width="46" height="15" rx="7" fill="#245b46"/><text x="${x}" y="${y + 23.5}" text-anchor="middle" font-size="9" font-weight="800" fill="white">${documentAction === "pickup" ? "HENT · 1" : "AFLEV · 1"}</text>`;
+              svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#173c2e" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.5"/><rect x="${x - 23}" y="${y + 13}" width="46" height="15" rx="7" fill="#245b46"/><text x="${x}" y="${y + 23.5}" text-anchor="middle" font-size="9" font-weight="800" fill="white">${documentAction === "pickup" ? "PICK UP · 1" : "DELIVER · 1"}</text>`;
             }
             if (walk) {
               svg += `<polygon points="${points(x, y, 29.3)}" fill="none" stroke="#183e30" stroke-width="5"/><polygon points="${points(x, y, 29.3)}" fill="none" stroke="#fffefa" stroke-width="2.6"/><circle cx="${x + 17}" cy="${y + 16}" r="8" fill="#245b46" stroke="white" stroke-width="1.2"/><text x="${x + 17}" y="${y + 19.5}" text-anchor="middle" font-size="11" font-weight="800" fill="white">${matchedAdjacent(pos, k) ? "→" : "↯"}</text>`;
@@ -2757,33 +2728,33 @@
           home = graph().dist[pos]["0,0"];
         let homeText =
           home === 0
-            ? "✓ Hjemme"
+            ? "✓ At Start"
             : home === undefined
-              ? "Ingen rute"
+              ? "No route"
               : home + " MP";
         let progress = Array.from(
           { length: 12 },
           (_, i) => `<i class="${i < score ? "done" : ""}"></i>`,
         ).join("");
         $("stats").innerHTML =
-          `<div class="stat"><small>Leveret</small><strong>${score}/12</strong><div class="progress" aria-hidden="true">${progress}</div></div><div class="stat"><small>Brikker</small><strong>${placed}/36</strong></div><div class="stat mp"><small>MP tilbage</small><strong>${phase === "move" || phase === "bot" ? moves : "–"}</strong></div><div class="stat"><small>Til start</small><strong class="home">${homeText}</strong></div>`;
+          `<div class="stat"><small>Delivered</small><strong>${score}/12</strong><div class="progress" aria-hidden="true">${progress}</div></div><div class="stat"><small>Tiles</small><strong>${placed}/36</strong></div><div class="stat mp"><small>MP left</small><strong>${phase === "move" || phase === "bot" ? moves : "–"}</strong></div><div class="stat"><small>To Start</small><strong class="home">${homeText}</strong></div>`;
         $("boardnote").textContent =
           phase === "bot"
-            ? "Kollegaens tur"
+            ? "Bot's turn"
             : phase === "end"
-              ? "Arbejdsdagen er slut"
+              ? "The workday is over"
               : playMode === "local"
-                ? "Spiller " + (active + 1) + " · tur " + (turn + 1) + "/36"
-                : "Din tur";
+                ? "Player " + (active + 1) + " · turn " + (turn + 1) + "/36"
+                : "Your turn";
         $("boardhint").textContent =
           phase === "place"
             ? target
-              ? "Tryk på brikken for at rotere"
-              : "Tal = bedst mulige MP"
+              ? "Tap the tile to rotate it"
+              : "Numbers show maximum MP"
             : phase === "move" && moves
-              ? "Tryk på fremhævede felter"
+              ? "Tap a highlighted space"
               : phase === "bot"
-                ? "Følg kollegaens handlinger"
+                ? "Watch the bot's actions"
                 : "";
         renderBoard();
         $("cartcount").textContent = load(cargo) + " / " + capacity;
@@ -2796,31 +2767,31 @@
                   .map(cartSlot),
                 ...Array.from(
                   { length: 2 - load(cargo) },
-                  () => '<div class="slot" style="--slot:#9ba79d">Ledig</div>',
+                  () => '<div class="slot" style="--slot:#9ba79d">Empty</div>',
                 ),
               ].join("");
         $("mode").textContent =
-          handSize + " håndbrikker · " + (capacity === 3 ? "Nem postvogn" : "Svær postvogn") +
+          handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? "Co-op" : "Bot") +
-          " · v32";
+          " · v33";
         $("handtitle").textContent = locked
-          ? "Hånd skjult"
+          ? "Hand hidden"
           : swapping
-            ? "Vælg brik til omprioritering"
-            : (playMode === "local" ? actor(active) + "s hånd" : "Din hånd") +
+            ? "Choose a tile to reprioritise"
+            : (playMode === "local" ? actor(active) + "’s hand" : "Your hand") +
               " · " +
               H[active].length;
         $("botHand").textContent =
-          actor(1 - active) + ": " + H[1 - active].length + " skjulte";
+          actor(1 - active) + ": " + H[1 - active].length + " hidden";
         let maySwap = human && phase === "move" && canSwap(active);
         let hand = (locked || phase === "end" ? [] : H[active]).map(
           (t, i) =>
-            `<button class="tile ${i === sel && phase === "place" ? "selected" : ""} ${maySwap ? "swap-ready" : ""}" data-i="${i}" ${!human || (phase !== "place" && !maySwap) ? "disabled" : ""} aria-label="${esc(label(t) + (maySwap ? " · omprioritér for 2 MP" : ""))}" aria-pressed="${i === sel && phase === "place"}"><svg viewBox="0 0 80 74" aria-hidden="true">${hex({ ...t, rot: phase === "place" && i === sel ? rot : 0 }, 40, 37, 32)}</svg><span>${esc(label(t))}</span>${maySwap ? '<span class="swap-label">↻ Omprioritér · 2 MP</span>' : ""}</button>`,
+            `<button class="tile ${i === sel && phase === "place" ? "selected" : ""} ${maySwap ? "swap-ready" : ""}" data-i="${i}" ${!human || (phase !== "place" && !maySwap) ? "disabled" : ""} aria-label="${esc(label(t) + (maySwap ? " · reprioritise for 2 MP" : ""))}" aria-pressed="${i === sel && phase === "place"}"><svg viewBox="0 0 80 74" aria-hidden="true">${hex({ ...t, rot: phase === "place" && i === sel ? rot : 0 }, 40, 37, 32)}</svg><span>${esc(label(t))}</span>${maySwap ? '<span class="swap-label">↻ Reprioritise · 2 MP</span>' : ""}</button>`,
         );
         while (hand.length < handSize)
           hand.push(
-            '<div class="tile empty">' + (locked ? "Skjult" : "–") + "</div>",
+            '<div class="tile empty">' + (locked ? "Hidden" : "–") + "</div>",
           );
         $("hand").style.setProperty("--hand-size", handSize);
         $("hand").innerHTML = hand.join("");
@@ -2860,76 +2831,76 @@
         commit.className = "board-commit" + (phase === "move" ? " end" : "");
         commit.innerHTML =
           phase === "move"
-            ? '<strong aria-hidden="true">→</strong><span>Afslut</span>'
-            : '<strong aria-hidden="true">✓</strong><span>Placér</span>';
+            ? '<strong aria-hidden="true">→</strong><span>End turn</span>'
+            : '<strong aria-hidden="true">✓</strong><span>Place</span>';
         commit.setAttribute(
           "aria-label",
           phase === "move"
-            ? "Afslut tur" + (moves ? " · " + moves + " MP ubrugt" : "")
-            : "Bekræft placering",
+            ? "End turn" + (moves ? " · " + moves + " MP unused" : "")
+            : "Confirm placement",
         );
         commit.title = commit.getAttribute("aria-label");
         $("reserve").hidden = locked || reserveTurn < 0 || phase === "end";
         $("reserve").disabled = !human || phase !== "move" || !canWarp() ||
           guideActive || reprioritizeGuideActive || !keys.some(warpDestination);
         $("reserve").innerHTML = choosingWarp
-          ? "Annullér<small>Warp</small>"
-          : warpIcon + (canWarp() ? "Warp" : "<small>Næste tur</small>");
-        $("reserve").setAttribute("aria-label", choosingWarp ? "Annullér warp" : "Vælg destination for warp");
+          ? "Cancel<small>Warp</small>"
+          : warpIcon + (canWarp() ? "Warp" : "<small>Next turn</small>");
+        $("reserve").setAttribute("aria-label", choosingWarp ? "Cancel warp" : "Choose a warp destination");
         let action = human && phase === "move" && moves > 0 ? handling() : null;
         let title, sub, badge;
         if (locked) {
           badge = "↔";
-          title = "Giv enheden videre";
-          sub = "Håndbrikkerne er skjult.";
+          title = "Pass the device";
+          sub = "Your tiles are hidden.";
         } else if (phase === "place") {
           badge = "1";
-          title = preview ? "Bekræft din placering" : "Placér en brik";
+          title = preview ? "Confirm placement" : "Place a tile";
           sub = preview
             ? (black(H[active][sel])
-                ? "0 MP · Warp klar fra næste tur. "
+                ? "0 MP · Warp available next turn. "
                 : mp + " MP · ") +
-              "Tryk på brikken for at rotere, ✓ for at placere."
-            : "Vælg en håndbrik og tryk på et grønt felt.";
+              "Tap the tile to rotate it, then ✓ to place."
+            : "Select a tile and tap a green space.";
         } else if (phase === "move") {
           badge = "2";
-          title = choosingWarp ? "Vælg warp-destination" : swapping
-            ? "Omprioritér din hånd"
+          title = choosingWarp ? "Choose a warp destination" : swapping
+            ? "Reprioritise your hand"
             : moves
-              ? "Brug dine " + moves + " MP"
-              : "Ingen MP tilbage";
-          sub = choosingWarp ? "Tryk på en lilla markeret brik. Springet koster 0 MP." : swapping
-            ? "Vælg en brik og bekræft. Du kan trække samme igen."
+              ? "Spend your " + moves + " MP"
+              : "No MP left";
+          sub = choosingWarp ? "Tap a tile outlined in purple. Warp costs 0 MP." : swapping
+            ? "Select a tile and confirm. You may draw it again."
             : !moves
               ? canWarp()
-                ? "Brug warp ved postvognen, eller afslut."
-                : "Tryk på pilen på brættet for at afslutte."
+                ? "Use Warp by the Mail Cart or end your turn."
+                : "Tap the arrow on the board to end your turn."
               : action
                 ? (action === "pickup"
-                    ? "Tryk på postbuddets felt for at hente · 1 MP."
-                    : "Tryk på postbuddets felt for at aflevere · 1 MP.") +
-                  " Eller flyt videre."
+                    ? "Tap the Mail Carrier's space to pick up · 1 MP."
+                    : "Tap the Mail Carrier's space to deliver · 1 MP.") +
+                  " Or move on."
                 : B[pos].type === "p" && B[pos].token && load(cargo) >= capacity
-                  ? "Postvognen er fuld. Aflever et dokument først."
+                  ? "The Mail Cart is full. Deliver a document first."
                   : neighbors(pos).length
-                    ? "Tryk på et felt med hvid kant for at flytte."
-                    : "Ingen lovlig bevægelse her. Omprioritér eller afslut.";
+                    ? "Tap a space outlined in white to move."
+                    : "No legal moves here. Reprioritise or end your turn.";
         } else if (phase === "bot") {
           badge = "…";
-          title = "Kollegaen spiller";
-          sub = botMessage || "Planlægger ruten…";
+          title = "The bot is playing";
+          sub = botMessage || "Planning a route…";
         } else {
           badge = win() ? "✓" : "!";
-          title = win() ? "Alle dokumenter godkendt!" : "Arbejdsdagen er slut";
+          title = win() ? "All documents approved!" : "The workday is over";
           sub =
             score +
-            "/12 leveret · " +
+            "/12 delivered · " +
             (pos === "0,0"
-              ? "Postbuddet er hjemme."
-              : "Postbuddet nåede ikke hjem.");
+              ? "The Mail Carrier is back at Start."
+              : "The Mail Carrier did not return to Start.");
           $("result").textContent = win()
-            ? "I vandt sammen. Jf. paragraf 4."
-            : "I tabte sammen. Prøv en ny arbejdsdag.";
+            ? "You won together. According to Paragraph 4."
+            : "The team lost. Try another workday.";
         }
         $("status").className =
           "phasebar " +
@@ -2937,7 +2908,7 @@
         $("status").innerHTML =
           `<span class="phasebadge">${badge}</span><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div>`;
         $("log").innerHTML =
-          "<strong>Seneste hændelser</strong>" +
+          "<strong>Recent activity</strong>" +
           logs.map((s) => `<div>${esc(s)}</div>`).join("");
         $("lastline").textContent = logs[0] || "";
         $("fullLog").innerHTML = logs.map((s) => `<p>${esc(s)}</p>`).join("");
@@ -3042,53 +3013,53 @@
       const tutorialSteps = [
         {
           icon: "🏠",
-          title: "Velkommen på kontoret",
-          text: "I arbejder sammen om at levere alle 12 dokumenter og få postbuddet hjem til start, inden arbejdsdagen slutter.",
+          title: "Welcome to the office",
+          text: "Work together to deliver all 12 documents and bring the Mail Carrier back to Start by the end of the workday.",
         },
         {
           icon: '<span class="minihex">↻</span>',
-          title: "Placér én brik",
-          text: "Vælg en brik fra din hånd. Tryk på et grønt felt, drej brikken efter behov, og bekræft med fluebenet.",
+          title: "Place one tile",
+          text: "Choose a tile from your hand, tap a green space, rotate as needed, then tap the tick to place it.",
         },
         {
           icon: "＋3",
-          title: "Match giver MP",
-          text: "Hver kant, der matcher farven på en nabobrik, giver 1 bevægelsespoint. Brug pointene i samme tur.",
+          title: "Matching edges earn MP",
+          text: "Each edge that matches a neighbouring tile earns 1 movement point (MP). Spend those points during the same turn.",
         },
         {
           icon: "➜",
-          title: "Flyt postbuddet",
-          text: "Tryk på et fremhævet nabofelt. Postbuddet kan kun krydse kanter med samme farve. Hvert træk koster 1 MP.",
+          title: "Move the Mail Carrier",
+          text: "Tap a highlighted neighbouring space. The Mail Carrier can only cross matching edges. Each move costs 1 MP.",
         },
         {
           icon: "✉",
-          title: "Hent dokumenter",
-          text: "Når postbuddet står på en postbrik, trykker du på feltet for at hente dokumentet. Det koster 1 MP og lægger dokumentet i postvognen.",
+          title: "Pick up documents",
+          text: "When the Mail Carrier is on a Pickup tile, tap that tile to load the document into the Mail Cart for 1 MP.",
         },
         {
           icon: "✓",
-          title: "Aflever dokumenter",
-          text: "Stå på en ubrugt afdeling med samme symbolfarve, og tryk på feltet. Afleveringen koster 1 MP og tæller som ét point.",
+          title: "Deliver documents",
+          text: "Tap an unused Delivery tile under the Mail Carrier that matches the carried document's colour. Delivery costs 1 MP and scores 1 point.",
         },
         {
           icon: "↻",
-          title: "Omprioritér for 2 MP",
-          text: "I bevægelsesfasen kan du trykke på en håndbrik, betale 2 MP og bytte den til en tilfældig brik fra posen. Guiden viser handlingen, første gang den bliver mulig.",
+          title: "Reprioritise for 2 MP",
+          text: "During the action phase, select a tile from your hand and spend 2 MP to exchange it for a random tile from the bag. The guide shows you how the first time you can do it.",
         },
         {
           icon: warpIcon.replace("<svg ", '<svg width="64" height="64" '),
-          title: "Sort brik giver warp",
-          text: "Den sorte brik giver 0 MP og kan ikke betrædes. Fra næste tur kan holdet én gang bruge Warp ved postvognen: spring gratis til en anden placeret, farvet brik, undtagen startfeltet.",
+          title: "The black tile unlocks Warp",
+          text: "The black tile earns 0 MP and cannot be entered. From the next turn, the team can use Warp once. Tap Warp by the Mail Cart and jump for free to another placed coloured tile, excluding Start.",
         },
         {
           icon: "🏁",
-          title: "Sådan vinder I",
-          text: "Spillet slutter efter tur 36. I vinder kun, hvis alle 12 dokumenter er leveret, og postbuddet står hjemme på startfeltet. Begge krav skal være opfyldt.",
+          title: "How to win",
+          text: "The game ends after turn 36. To win, deliver all 12 documents and have the Mail Carrier back on Start.",
         },
         {
           icon: "☝",
-          title: "Nu prøver du selv",
-          text: "Vælg spiltype og sværhedsgrad. Derefter fremhæver guiden de rigtige knapper og felter, mens du gennemfører dit første træk.",
+          title: "Your turn to try",
+          text: "Choose a game mode and setup. The guide highlights the buttons and spaces you need for your first turn.",
         },
       ];
       let tutorialIndex = 0,
@@ -3102,7 +3073,7 @@
       function renderTutorial() {
         let s = tutorialSteps[tutorialIndex];
         $("tutorialStep").textContent =
-          "Trin " + (tutorialIndex + 1) + " af " + tutorialSteps.length;
+          "Step " + (tutorialIndex + 1) + " of " + tutorialSteps.length;
         $("tutorialVisual").innerHTML = s.icon;
         $("tutorialTitle").textContent = s.title;
         $("tutorialText").textContent = s.text;
@@ -3115,8 +3086,8 @@
         $("tutorialBack").disabled = tutorialIndex === 0;
         $("tutorialNext").textContent =
           tutorialIndex === tutorialSteps.length - 1
-            ? "Start spillet"
-            : "Næste";
+            ? "Start game"
+            : "Next";
       }
       function openTutorial(first = false) {
         tutorialFirstRun = first;
@@ -3166,28 +3137,28 @@
       const guideFlow = [
         {
           event: "hand",
-          title: "1. Vælg en håndbrik",
-          text: "Tryk på den fremhævede brik. I guiden vælger vi en brik, som giver mindst 1 MP.",
+          title: "1. Choose a tile",
+          text: "Tap the highlighted tile. This guide uses a tile that can earn at least 1 MP.",
         },
         {
           event: "target",
-          title: "2. Vælg et grønt felt",
-          text: "Tryk på et grønt sekskantfelt ved siden af start. Tallet viser, hvor mange MP placeringen giver.",
+          title: "2. Choose a green space",
+          text: "Tap a green hex next to Start. Its number shows how many MP the placement earns.",
         },
         {
           event: "place",
-          title: "3. Bekræft placeringen",
-          text: "Du kan trykke på brikken for at dreje den. Tryk derefter på fluebenet for at placere.",
+          title: "3. Confirm placementen",
+          text: "Tap the tile to rotate it, then tap the tick to place it.",
         },
         {
           event: "move",
-          title: "4. Brug dit MP",
-          text: "Tryk på feltet med hvid kant for at flytte postbuddet. Et træk koster 1 MP.",
+          title: "4. Spend your MP",
+          text: "Tap the space outlined in white to move the Mail Carrier. A move costs 1 MP.",
         },
         {
           event: "end",
-          title: "5. Afslut turen",
-          text: "Når dine handlinger er færdige, trykker du på pilen. Så overtager din kollega eller botten.",
+          title: "5. End your turn",
+          text: "When you finish your actions, tap the arrow to pass the turn to your partner or the bot.",
         },
       ];
       function clearGuideFocus() {
@@ -3211,11 +3182,11 @@
         $("guideNumber").textContent = guideStep + 1;
         $("guideTitle").textContent = s.title;
         $("guideText").textContent = moveStep
-          ? "Du har " +
+          ? "You have " +
             moves +
-            " MP. Tryk på feltet med hvid kant for at flytte postbuddet. Efter trækket har du " +
+            " MP. Tap the space outlined in white to move. After the move you will have " +
             Math.max(0, moves - 1) +
-            " MP tilbage."
+            " MP left."
           : s.text;
         $("guideCoach").hidden = false;
         if (targetEl) {
@@ -3291,9 +3262,9 @@
         $("swapGuideHint").hidden = true;
         if (reprioritizeStep === 0) {
           $("guideNumber").textContent = "↻";
-          $("guideTitle").textContent = "Omprioritér en håndbrik";
+          $("guideTitle").textContent = "Reprioritise a tile";
           $("guideText").textContent =
-            "Du har mindst 2 MP. Tryk på den fremhævede håndbrik for at bytte den til en tilfældig brik fra posen.";
+            "You have at least 2 MP. Tap the highlighted tile to exchange it for a random tile from the bag.";
           $("guideCoach").hidden = false;
           let targetEl = $("hand").querySelector("[data-i]");
           if (targetEl) targetEl.classList.add("guide-focus");
@@ -3359,9 +3330,9 @@
         $("fullscreen").textContent = active ? "×" : "⛶";
         $("fullscreen").setAttribute(
           "aria-label",
-          active ? "Forlad fuld skærm" : "Vis i fuld skærm",
+          active ? "Exit fullscreen" : "Enter fullscreen",
         );
-        $("fullscreen").title = active ? "Forlad fuld skærm" : "Fuld skærm";
+        $("fullscreen").title = active ? "Exit fullscreen" : "Fullscreen";
       }
       $("fullscreen").onclick = async () => {
         try {
