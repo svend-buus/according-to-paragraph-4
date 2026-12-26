@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v36</title>
+    <title>According to Paragraph 4 · Guided Tutorial v37</title>
     <style>
       :root {
         color-scheme: light;
@@ -835,6 +835,9 @@
         background: var(--pale);
         border-color: var(--green);
       }
+      #newDialog .modechoices .solo-choice {
+        grid-column: 1 / -1;
+      }
       #newDialog input {
         accent-color: var(--green);
         margin: 3px 0 0;
@@ -1272,7 +1275,7 @@
     <dialog id="newDialog" aria-labelledby="newTitle">
       <h2 id="newTitle">New workday</h2>
       <p>
-        <b>2 players · 20 minutes · ages 8+</b><br />One shared goal: deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
+        <b>1–2 players · 20 minutes · ages 8+</b><br />Deliver all 12 documents and return to Start.<br /><small>Designer: Svend Buus</small>
       </p>
       <fieldset>
         <legend>Game mode</legend>
@@ -1298,6 +1301,10 @@
               ><small>Two players on the same device.</small></span
             ></label
           >
+          <label class="solo-choice">
+            <input type="radio" name="playMode" id="modeSolo" value="solo" />
+            <span><b>Solo</b><small>One hand. Play all 36 turns yourself.</small></span>
+          </label>
         </div>
       </fieldset>
       <fieldset>
@@ -1360,7 +1367,7 @@
     </dialog>
     <dialog id="helpDialog" aria-labelledby="helpTitle">
       <h2 id="helpTitle">According to Paragraph 4</h2>
-      <p class="game-facts">2 players · 20 min · Ages 8+ · Designer: Svend Buus</p>
+      <p class="game-facts">1–2 players · 20 min · Ages 8+ · Designer: Svend Buus</p>
       <h3>How to play</h3>
       <div class="rules">
         <p>
@@ -1386,7 +1393,7 @@
             The black tile cannot be entered or crossed and earns 0 MP. It gives the team one shared Warp. During the action phase of a later turn, move the Mail Carrier for free to another placed coloured tile, excluding Start. You can use Warp with 0 MP left.
           </li>
           <li>
-            Tap the arrow on the board to end your turn. Unspent MP expire. Refill to your chosen hand size if possible, then your colleague takes their turn.
+            Tap the arrow on the board to end your turn. Unspent MP expire. Refill to your chosen hand size if possible. In Solo, you take the next turn yourself.
           </li>
         </ol>
         <p>
@@ -2393,10 +2400,11 @@
             s.H.some((h) => !Array.isArray(h) || h.length > savedHandSize) ||
             !Array.isArray(s.bag) ||
             ![2, 3].includes(s.capacity) ||
-            !["bot", "local"].includes(s.playMode) ||
+            !["bot", "local", "solo"].includes(s.playMode) ||
             ![0, 1].includes(s.active) ||
-            (s.playMode === "bot" && s.active !== 0) ||
-            (s.playMode === "local" && s.phase === "bot") ||
+            (s.playMode !== "local" && s.active !== 0) ||
+            (s.playMode !== "bot" && s.phase === "bot") ||
+            (s.playMode === "solo" && s.H[1].length !== 0) ||
             !["place", "move", "bot", "end"].includes(s.phase) ||
             !s.B[s.pos] ||
             black(s.B[s.pos]) ||
@@ -2455,10 +2463,10 @@
         document.body.classList.remove("setup", "privacy");
         capacity = mode;
         handSize = startingHandSize;
-        starter = first;
+        starter = kind === "solo" ? 0 : first;
         B = { "0,0": { type: "s", c: 0, e: [0, 0, 1, 1, 2, 2], rot: 0 } };
         bag = shuffle(makeDeck());
-        H = [bag.splice(0, handSize), bag.splice(0, handSize)];
+        H = [bag.splice(0, handSize), kind === "solo" ? [] : bag.splice(0, handSize)];
         pos = "0,0";
         cargo = score = turn = moves = rot = swapCount = 0;
         reserveTurn = -1;
@@ -2466,7 +2474,8 @@
         target = null;
         swapping = false;
         phase = kind === "bot" && first ? "bot" : "place";
-        logs = ["New workday. " + (playMode === "bot" && first === 0 ? "You go first." : actor(first) + " goes first.")];
+        logs = [kind === "solo" ? "New solo workday." : "New workday. " +
+          (kind === "bot" && first === 0 ? "You go first." : actor(first) + " goes first.")];
         last = null;
         trail = [];
         botMessage = "Choosing a tile and planning a route…";
@@ -2474,7 +2483,7 @@
         else {
           render();
           save();
-          if (first) bot();
+          if (phase === "bot") bot();
         }
       }
       function finish() {
@@ -2535,6 +2544,12 @@
         target = null;
         swapping = false;
         if (finish()) return;
+        if (playMode === "solo") {
+          phase = "place";
+          render();
+          save();
+          return;
+        }
         if (playMode === "local") {
           active = 1 - active;
           phase = "place";
@@ -2767,7 +2782,7 @@
               ? "The workday is over"
               : playMode === "local"
                 ? "Player " + (active + 1) + " · turn " + (turn + 1) + "/36"
-                : "Your turn";
+                : playMode === "solo" ? "Turn " + (turn + 1) + "/36" : "Your turn";
         $("boardhint").textContent =
           phase === "place"
             ? target
@@ -2795,8 +2810,8 @@
         $("mode").textContent =
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
-          (playMode === "local" ? "Co-op" : "Bot") +
-          " · v36";
+          (playMode === "local" ? "Co-op" : playMode === "solo" ? "Solo" : "Bot") +
+          " · v37";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -2804,8 +2819,9 @@
             : (playMode === "local" ? actor(active) + "’s hand" : "Your hand") +
               " · " +
               H[active].length;
-        $("botHand").textContent =
-          actor(1 - active) + ": " + H[1 - active].length + " hidden";
+        $("botHand").textContent = playMode === "solo"
+          ? ""
+          : actor(1 - active) + ": " + H[1 - active].length + " hidden";
         let maySwap = human && phase === "move" && canSwap(active);
         let hand = (locked || phase === "end" ? [] : H[active]).map(
           (t, i) =>
@@ -2921,8 +2937,8 @@
               ? "The Mail Carrier is back at Start."
               : "The Mail Carrier did not return to Start.");
           $("result").textContent = win()
-            ? "You won together. According to Paragraph 4."
-            : "The team lost. Try another workday.";
+            ? "You won. According to Paragraph 4."
+            : "You lost. Try another workday.";
         }
         $("status").className =
           "phasebar " +
@@ -3036,7 +3052,7 @@
         {
           icon: "🏠",
           title: "Welcome to the office",
-          text: "Work together to deliver all 12 documents and bring the Mail Carrier back to Start by the end of the workday.",
+          text: "Deliver all 12 documents and bring the Mail Carrier back to Start by the end of the workday.",
         },
         {
           icon: '<span class="minihex">↻</span>',
@@ -3180,7 +3196,7 @@
         {
           event: "end",
           title: "5. End your turn",
-          text: "When you finish your actions, tap the arrow to pass the turn to your partner or the bot.",
+          text: "When you finish your actions, tap the arrow to end the turn. In Solo, you play the next turn yourself.",
         },
       ];
       function clearGuideFocus() {
@@ -3323,19 +3339,14 @@
         if (reprioritizeGuideActive) completeReprioritizeGuide();
         $("modeBot").checked = playMode === "bot";
         $("modeLocal").checked = playMode === "local";
+        $("modeSolo").checked = playMode === "solo";
         $("cancelNew").hidden = !hasGame;
         $("resetNote").hidden = !hasGame;
         $("newDialog").showModal();
       }
       function startNew(cap, size) {
-        let kind = $("modeLocal").checked ? "local" : "bot",
-          first = guidePending
-            ? 0
-            : kind === "local"
-              ? 0
-              : Math.random() < 0.5
-                ? 0
-                : 1;
+        const kind = $("modeSolo").checked ? "solo" : $("modeLocal").checked ? "local" : "bot";
+        const first = kind === "bot" && !guidePending && Math.random() >= 0.5 ? 1 : 0;
         $("newDialog").close();
         init(cap, first, kind, size);
         if (guidePending && !locked) startGuide();
