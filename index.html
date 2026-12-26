@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Guided Tutorial v34</title>
+    <title>According to Paragraph 4 · Guided Tutorial v35</title>
     <style>
       :root {
         color-scheme: light;
@@ -98,32 +98,13 @@
         gap: 8px;
         flex: none;
       }
-      .eyebrow {
-        font-size: 9px;
-        letter-spacing: 1.6px;
-        font-weight: 800;
+      .game-facts {
         color: var(--muted);
-        text-transform: uppercase;
-      }
-      .eyebrow .designer {
-        display: block;
-        margin-top: 2px;
-      }
-      .eyebrow .game-facts {
+        font-size: clamp(9px, 2.8vw, 11px);
+        line-height: 1.25;
+        text-align: center;
         white-space: nowrap;
-      }
-      @media (max-width: 700px) {
-        .app .top {
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
-          row-gap: 3px;
-        }
-        .top > div:first-child {
-          display: contents;
-        }
-        .top .eyebrow {
-          grid-column: 1 / -1;
-        }
+        flex: none;
       }
       h1 {
         font-size: clamp(18px, 4.7vw, 29px);
@@ -765,9 +746,6 @@
         .topbuttons button {
           min-height: 34px;
         }
-        .eyebrow {
-          display: none;
-        }
         .stat {
           padding: 3px 6px;
         }
@@ -1205,10 +1183,6 @@
     <main class="app">
       <header class="top">
         <div>
-          <div class="eyebrow">
-            <span class="game-facts">2 players · 20 min · ages 8+</span>
-            <span class="designer">Designer: Svend Buus</span>
-          </div>
           <h1>According to Paragraph 4</h1>
         </div>
         <div class="topbuttons">
@@ -1287,6 +1261,7 @@
       <footer class="footer">
         <span id="lastline"></span><span id="mode"></span>
       </footer>
+      <div class="game-facts">2 players · 20 min · Ages 8+ · Designer: Svend Buus</div>
     </main>
     <aside id="guideCoach" hidden aria-live="polite">
       <span id="guideNumber" class="guide-number"></span>
@@ -2820,7 +2795,7 @@
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? "Co-op" : "Bot") +
-          " · v34";
+          " · v35";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
