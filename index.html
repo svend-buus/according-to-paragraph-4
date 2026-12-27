@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v42</title>
+    <title>According to Paragraph 4 · Office Modules v43</title>
     <style>
       :root {
         color-scheme: light;
@@ -1222,6 +1222,13 @@
 .module-card { display:block;margin:6px 0;padding:9px;border-radius:8px;background:#edf3f2; }
 .module-card small {display:block;margin:3px 0}
 #draftDialog {max-height:85dvh;overflow:auto}
+.module-card-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
+.module-status { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border-radius:12px; font-size:11px; font-weight:700; background:#fffefa; color:#4b5c53; }
+.module-status.complete, .module-status.active { color:#174b36; background:#d8ebde; }
+.module-status.ready { color:#694614; background:#faeacb; }
+.module-status.spent, .module-status.expired { color:#4f5652; background:#dfe4e0; }
+.module-status.unmet { color:#8a342c; background:#f6ddd7; }
+.module-progress { margin:4px 0; font-size:12px; color:var(--muted); }
 </style>
   </head>
   <body>
@@ -2664,12 +2671,31 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         $("moduleCards").innerHTML = selectedModules.map(id => {
           const [name,description] = MODULES[id];
           const letters = (chars,mask) => chars.filter((_,i) => mask & (1 << i)).join(", ") || "none";
-          const state = id === "audit" ? "Delivered stamps: " + letters(N,stamps) + " · In cart: " + letters(N,stampMail)
-            : id === "links" ? "Used: " + letters(["A","B","C"],teleUsed)
-            : id === "outage" ? "Active" : scenario.has(id) ? requirementMet(id) ? "Complete" : "Open"
-            : id === "slot" ? "Active" : id === "express" && expressTurn === turn ? "Active this turn"
-            : id === "recall" && turn >= 35 ? "Expired" : availableBoost[id] ? availableBoost[id] + " use(s) left" : "Spent";
-          return '<div class="module-card"><strong>' + name + '</strong> · ' + state + '<small>' + description + '</small></div>';
+          let key, status;
+          const uses = availableBoost[id];
+          if (id === "outage" || id === "slot" || (id === "express" && expressActive)) {
+            key = "active";
+            status = id === "express" ? "Active this turn" : "Active";
+          } else if (scenario.has(id)) {
+            key = requirementMet(id) ? "complete" : phase === "end" ? "unmet" : "open";
+            status = {complete:"Complete", unmet:"Unmet", open:"Open"}[key];
+          } else if (!uses) {
+            key = "spent";
+            status = "Used";
+          } else if (id === "recall" && turn >= 35) {
+            key = "expired";
+            status = "Expired";
+          } else {
+            key = "ready";
+            status = uses + (uses === 1 ? " use left" : " uses left");
+          }
+          const icon = {complete:"✓", active:"◆", open:"○", unmet:"✕", ready:"▷", spent:"−", expired:"◷"}[key];
+          const progress = id === "audit" ? "Delivered stamps: " + letters(N,stamps) + " · In cart: " + letters(N,stampMail)
+            : id === "links" ? "Pairs used: " + letters(["A","B","C"],teleUsed) : "";
+          return '<div class="module-card"><div class="module-card-heading"><strong>' + name +
+            '</strong><span class="module-status ' + key + '"><span aria-hidden="true">' + icon +
+            '</span>' + status + '</span></div>' + (progress ? '<div class="module-progress">' + progress + '</div>' : '') +
+            '<small>' + description + '</small></div>';
         }).join("");
       }
       let pendingDraft;
@@ -3197,7 +3223,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v42";
+          " · v43";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
