@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v43</title>
+    <title>According to Paragraph 4 · Office Modules v44</title>
     <style>
       :root {
         color-scheme: light;
@@ -1716,13 +1716,17 @@
       function win() {
         return score === 12 && pos === "0,0" && [...scenario].every(requirementMet);
       }
+      function needsDeliveryStamp(tile) {
+        return scenario.has("audit") && tile.type === "d" && !tile.used &&
+          deliveredByColour[tile.c] === 3 && !((stamps | stampMail) & (1 << tile.c));
+      }
       function handling(k = pos, car = cargo) {
         let t = B[k],
           bit = 1 << t.c;
         if (t.type === "p" && t.token && canLoad(car, bit))
           return "pickup";
         if (t.type === "d" && !t.used && car & bit &&
-          !(scenario.has("audit") && deliveredByColour[t.c]===3 && !((stamps | stampMail) & bit))) return "delivery";
+          !needsDeliveryStamp(t)) return "delivery";
         return null;
       }
       function handle(p) {
@@ -1731,9 +1735,8 @@
         let t = B[pos],
           bit = 1 << t.c;
 
+        const stampedDelivery = action === "delivery" && !!(stampMail & bit);
         if (action === "delivery") {
-          if (scenario.has("audit") && deliveredByColour[t.c] === 3 && !((stamps | stampMail) & bit))
-            throw new Error("Unstamped final delivery");
           stamps |= stampMail & bit;
           stampMail &= ~bit;
           deliveredByColour[t.c]++;
@@ -1755,7 +1758,7 @@
           cargo = unload(cargo, bit);
           score++;
           add(
-            actor(p) + " delivered " + N[t.c].toLowerCase() + " mail (" + cost + " MP).",
+            actor(p) + " delivered " + (stampedDelivery ? "stamped " : "") + N[t.c].toLowerCase() + " mail (" + cost + " MP).",
           );
         }
         return true;
@@ -2384,8 +2387,7 @@
             if (!handle(p)) throw Error("invalid handle");
 
           } else if (action === "stamp") {
-            if (pos !== "0,0" || !(cargo & 7 & ~stamps & ~stampMail)) throw new Error("Invalid stamp");
-            stampMail |= cargo & 7 & ~stamps;
+            if (!stampDocuments(p)) throw new Error("Invalid stamp");
           } else if (!step(action, p, scenario.has("links"))) throw Error("invalid step");
         }
 
@@ -2591,7 +2593,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         const bits = cargo & 7 & ~stamps & ~stampMail;
         if (!scenario.has("audit") || pos !== "0,0" || !bits) return false;
         stampMail |= bits;
-        add(actor(p) + " stamped mail at Start (0 MP).");
+        const colours = N.filter((_,i) => bits & (1 << i)).map(colour => colour.toLowerCase());
+        add(actor(p) + " stamped " + colours.join(", ") + " mail at Start (0 MP).");
         return true;
       }
       function pairedDestination() {
@@ -3223,7 +3226,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v43";
+          " · v44";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -3321,6 +3324,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
               : "No MP left";
           sub = choosingEdge ? "Tap a purple tile. Edge Jump costs 1 MP." : choosingWarp ? "Tap a tile outlined in purple. Warp costs 0 MP." : action && handlingCost() === 0 ? "Express Round · Tap your space to handle mail for 0 MP." : swapping
             ? "Select a tile and confirm. You may draw it again."
+            : needsDeliveryStamp(B[pos]) && (cargo & (1 << B[pos].c))
+              ? "Audit Office: stamp the last " + N[B[pos].c].toLowerCase() + " document at Start before delivering it."
             : !moves
               ? canWarp()
                 ? "Use Warp by the Mail Cart or end your turn."
