@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "According to Paragraph 4",
+  "short_name": "Paragraph 4",
+  "description": "A cooperative tile-placement game for 1–4 players.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#f2f1e9",
+  "theme_color": "#f2f1e9",
+  "icons": [
+    {"src": "./app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}
