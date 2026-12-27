@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v41</title>
+    <title>According to Paragraph 4 · Office Modules v42</title>
     <style>
       :root {
         color-scheme: light;
@@ -1211,8 +1211,13 @@
         }
       }
     
-.modules { margin: 8px 0; padding: 8px; border: 1px solid #c5d2c8; border-radius: 12px; }
-.modules summary { cursor: pointer; font-weight: 750; padding: 5px; }
+#openOfficeCards svg { display: block; width: 20px; height: 20px; margin: auto; }
+#openOfficeCards.is-active { background: var(--pale); border-color: var(--green); }
+#moduleActions[hidden] { display: none; }
+@media (max-width: 370px) {
+  .top:has(#openOfficeCards:not([hidden])) { flex-wrap: wrap; }
+  .top:has(#openOfficeCards:not([hidden])) .topbuttons { margin-left: auto; }
+}
 .module-actions {display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .module-card { display:block;margin:6px 0;padding:9px;border-radius:8px;background:#edf3f2; }
 .module-card small {display:block;margin:3px 0}
@@ -1241,7 +1246,13 @@
             title="Activity log"
           >
             ☰</button
-          ><button id="new" class="newlabel">New game</button>
+          ><button id="openOfficeCards" hidden aria-label="Office cards" aria-haspopup="dialog" aria-controls="officeCardsDialog" title="Office cards">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M7 17H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/>
+              <rect x="7" y="7" width="14" height="14" rx="2"/>
+              <path d="M11 12h6m-6 4h6"/>
+            </svg>
+          </button><button id="new" class="newlabel">New game</button>
         </div>
       </header>
       <div class="stats" id="stats"></div>
@@ -1310,10 +1321,11 @@
       <button id="guideStop" class="guide-stop">Stop guide</button>
     </aside>
     
-<details id="modulePanel" class="modules" hidden>
-  <summary id="moduleSummary">Office modules</summary>
+<dialog id="officeCardsDialog" aria-labelledby="officeCardsTitle">
+  <h2 id="officeCardsTitle">Office cards</h2>
   <div id="moduleCards"></div>
-</details>
+  <button class="close" data-close="officeCardsDialog">Close</button>
+</dialog>
 <div id="moduleActions" class="module-actions" hidden></div>
 <dialog id="draftDialog" aria-labelledby="draftTitle">
   <h2 id="draftTitle">Choose office cards</h2>
@@ -2620,10 +2632,10 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         $("cargo").innerHTML = mail.join("");
       }
       function renderModules() {
-        const panel = $("modulePanel");
-        panel.hidden = !selectedModules.length;
+        const cardsButton = $("openOfficeCards");
+        cardsButton.hidden = !selectedModules.length || locked;
         $("moduleActions").hidden = true;
-        if (panel.hidden) return;
+        if (cardsButton.hidden) return;
         const playing = playerTurn() && phase === "move";
         const buttons = [];
         const button = (label, run) => {
@@ -2646,7 +2658,9 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           });
         $("moduleActions").replaceChildren(...buttons);
         $("moduleActions").hidden = buttons.length === 0;
-        $("moduleSummary").textContent = "Office cards" + (expressTurn === turn ? " · Express active" : "");
+        const expressActive = expressTurn === turn;
+        cardsButton.classList.toggle("is-active", expressActive);
+        cardsButton.setAttribute("aria-label", expressActive ? "Office cards · Express active" : "Office cards");
         $("moduleCards").innerHTML = selectedModules.map(id => {
           const [name,description] = MODULES[id];
           const letters = (chars,mask) => chars.filter((_,i) => mask & (1 << i)).join(", ") || "none";
@@ -2684,7 +2698,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         return cards.flat();
       }
       function installModuleUI() {
-        $("handpanel").before($("moduleActions"), $("modulePanel"));
+        $("handpanel").before($("moduleActions"));
+        $("openOfficeCards").onclick = () => $("officeCardsDialog").showModal();
         $("draftCards").onchange = validateDraft;
         $("draftStart").onclick = () => {
           const cards = validateDraft();
@@ -3182,7 +3197,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v41";
+          " · v42";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
