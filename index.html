@@ -7,7 +7,9 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#f2f1e9" />
-    <title>According to Paragraph 4 · Office Modules v44</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
+    <title>According to Paragraph 4 · Office Modules v45</title>
     <style>
       :root {
         color-scheme: light;
@@ -3226,7 +3228,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v44";
+          " · v45";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
@@ -3860,6 +3862,11 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         } catch (e) {}
         if (seen) openNew();
         else openTutorial(true);
+      }
+      if (location.protocol === "https:" && "serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("Offline app registration failed.", error);
+        });
       }
     </script>
   </body>
