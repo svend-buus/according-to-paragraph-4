@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#f2f1e9" />
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./app-icon.svg" type="image/svg+xml">
-    <title>According to Paragraph 4 · Office Modules v45</title>
+    <title>According to Paragraph 4 · Office Modules v46</title>
     <style>
       :root {
         color-scheme: light;
@@ -1742,6 +1742,13 @@
           stamps |= stampMail & bit;
           stampMail &= ~bit;
           deliveredByColour[t.c]++;
+          if (scenario.has("double") && !doubleDelivered) {
+            deliveryColours |= bit;
+            if (load(deliveryColours) >= 2) {
+              doubleDelivered = true;
+              add("Double Delivery requirement completed.");
+            }
+          }
         }
         const cost = handlingCost();
         moves -= cost;
@@ -2135,6 +2142,11 @@
             off = k * 37,
             home = ds[off + HOME9];
           
+          if (scenario.has("double") && !doubleDelivered && del > 0) {
+            const colours = dd.reduce((mask, group, colour) =>
+              group.some(task => dm & task.bit) ? mask | (1 << colour) : mask, deliveryColours);
+            if (load(colours) >= 2) v += 16;
+          }
           if (scenario.has("audit")) {
             v += 5 * load(approved) + 2.5 * load(stamped & ~approved);
             if (car & 7 & ~stamped & ~approved) v -= .65 * Math.min(home, 20);
@@ -2497,7 +2509,7 @@ function officeCluster(g) {
   return max;
 }
 function scenarioPlacement(g, c) {
-  const officeValue=scenario.has("open")?3*Math.min(3,officeCluster(g)):0;
+  const officeValue=scenario.has("open")?3*Math.min(4,officeCluster(g)):0;
   if (scenario.has("four")&&!fourMatched) {
     if(c.n>=4)return officeValue+10;
     let opportunity=0;
@@ -2543,7 +2555,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         audit: ["Audit Office", "At Start, stamp documents for 0 MP. Deliver one stamped document per colour. The last document of each colour must be stamped if its stamp is still missing."],
         links: ["Link Test", "Pay 1 MP to teleport through each pair A, B and C at least once. Warp, boosts and ordinary moves do not count."],
         outage: ["System Outage", "Paired teleports are disabled. Matching-edge moves, Warp and boosts still work."],
-        open: ["Open Plan", "End with three or more coloured office tiles without symbols connected by matching edges."],
+        double: ["Double Delivery", "Deliver documents of two different colours on the same turn at least once."],
+        open: ["Open Plan", "End with four or more coloured office tiles without symbols connected by matching edges."],
         four: ["Four Matches", "Earn at least 4 MP from matching edges on one placement."],
         express: ["Express Round", "Once per game, pick up and deliver for 0 MP for the rest of the turn."],
         swap: ["Double Reprioritisation", "Exchange a hand tile for 0 MP twice per game while the bag contains tiles."],
@@ -2551,23 +2564,25 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         recall: ["Recall to Start", "Once per game, return directly to Start for 0 MP. Available through turn 35."],
         slot: ["Extra Slot", "Add one permanent Mail Cart slot for mail of any colour, including a duplicate."]
       };
-      const REQUIREMENTS = ["audit","links","outage","open","four"];
+      let deliveryColours = 0, doubleDelivered = false;
+      const REQUIREMENTS = ["audit","links","double","open","four"];
       const BOOSTS = ["express","swap","edge","recall","slot"];
       let selectedModules = [], expressTurn = -1, choosingEdge = false;
       function setupModules(cards) {
         selectedModules = cards;
-        scenario = new Set(cards.filter(id => REQUIREMENTS.includes(id)));
+        scenario = new Set(cards.filter(id => REQUIREMENTS.includes(id) || id === "outage"));
         availableBoost = Object.fromEntries(BOOSTS.map(id => [id, cards.includes(id) ? id === "swap" ? 2 : 1 : 0]));
         extraSlot = cards.includes("slot");
         stampMail = stamps = teleUsed = 0;
         deliveredByColour = [0,0,0];
-        fourMatched = choosingEdge = false;
+        fourMatched = choosingEdge = doubleDelivered = false;
+        deliveryColours = 0;
         expressTurn = -1;
         firstUse = extraPickups = 0;
         usedDuplicate = overCapacity = false;
       }
       function moduleSave() {
-        return { cards:selectedModules, availableBoost, stampMail, stamps, teleUsed, deliveredByColour, fourMatched, expressTurn };
+        return { cards:selectedModules, availableBoost, stampMail, stamps, teleUsed, deliveredByColour, fourMatched, expressTurn, deliveryColours, doubleDelivered };
       }
       function restoreModules(saved) {
         const cards = Array.isArray(saved?.cards) ? [...new Set(saved.cards.filter(id => Object.hasOwn(MODULES,id)))] : [];
@@ -2581,13 +2596,16 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         if (Array.isArray(saved.deliveredByColour) && saved.deliveredByColour.length === 3)
           deliveredByColour = saved.deliveredByColour;
         fourMatched = !!saved.fourMatched;
+        deliveryColours = saved.deliveryColours & 7;
+        doubleDelivered = !!saved.doubleDelivered;
         expressTurn = saved.expressTurn === turn ? turn : -1;
       }
       function requirementMet(id) {
         if (id === "audit") return stamps === 7;
         if (id === "links") return teleUsed === 7;
-        if (id === "open") return officeCluster(board9()) >= 3;
+        if (id === "open") return officeCluster(board9()) >= 4;
         if (id === "four") return fourMatched;
+        if (id === "double") return doubleDelivered;
         return true;
       }
       function handlingCost() { return expressTurn === turn ? 0 : 1; }
@@ -2722,10 +2740,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
       }
       function validateDraft() {
         const cards = pendingDraft.counts.map((_,i) => [...$("draftCards").querySelectorAll('input[name="draft' + i + '"]:checked')].map(input => input.value));
-        const conflict = cards[0].includes("links") && cards[0].includes("outage");
-        $("draftStart").disabled = conflict || !cards.every((group,i) => group.length === pendingDraft.counts[i]);
-        $("draftStatus").textContent = conflict ? "Choose either Link Test or System Outage." :
-          cards.map((group,i) => group.length + "/" + pendingDraft.counts[i] + (i ? " boosts" : " requirements")).join(" · ");
+        $("draftStart").disabled = !cards.every((group,i) => group.length === pendingDraft.counts[i]);
+        $("draftStatus").textContent = cards.map((group,i) => group.length + "/" + pendingDraft.counts[i] + (i ? " boosts" : " requirements")).join(" · ");
         return cards.flat();
       }
       function installModuleUI() {
@@ -2961,6 +2977,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         expressTurn = -1;
         refill(active);
         turn++;
+        deliveryColours = 0;
         moves = 0;
         sel = 0;
         rot = 0;
@@ -3050,6 +3067,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         }
         refill(1);
         turn++;
+        deliveryColours = 0;
         moves = 0;
         sel = 0;
         rot = 0;
@@ -3228,7 +3246,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           handSize + " tiles per player · " + (capacity === 3 ? "Easy Mail Cart" : "Hard Mail Cart") +
           " · " +
           (playMode === "local" ? H.length + "-player co-op" : playMode === "solo" ? "Solo" : "Bot") +
-          " · v45";
+          " · v46";
         $("handtitle").textContent = locked
           ? "Hand hidden"
           : swapping
