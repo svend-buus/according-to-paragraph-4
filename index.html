@@ -466,7 +466,7 @@
         font-weight: 700;
         opacity: 0.85;
       }
-      .activity {
+      .desktop-cards {
         min-height: 0;
         flex: 1;
         background: var(--white);
@@ -477,16 +477,16 @@
         font-size: 11px;
         color: var(--muted);
       }
-      .activity strong {
+      .desktop-cards h2 {
+        margin: 0;
         color: var(--ink);
-        font-size: 11px;
+        font-size: 13px;
       }
-      .activity div {
-        padding: 5px 0;
-        border-top: 1px solid #eee;
+      .desktop-cards section + section {
+        margin-top: 12px;
       }
-      .activity div:first-of-type {
-        margin-top: 4px;
+      .desktop-cards .module-card:last-child {
+        margin-bottom: 0;
       }
       .lastline {
         display: none;
@@ -631,7 +631,7 @@
           flex: none;
           gap: 5px;
         }
-        .activity {
+        .desktop-cards {
           display: none;
         }
         .lastline {
@@ -769,7 +769,6 @@
         .side {
           overflow: auto;
         }
-        .activity,
         .footer,
         .legend {
           display: none;
@@ -1315,7 +1314,7 @@
             <div class="hand" id="hand"></div>
           </div>
           <div id="result" hidden></div>
-          <div class="activity" id="log"></div>
+          <section class="desktop-cards" id="desktopCards" aria-label="Requirements and boosts" hidden></section>
         </section>
       </div>
       <footer class="footer">
@@ -2665,6 +2664,8 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         const cardsButton = $("openOfficeCards");
         cardsButton.hidden = !selectedModules.length || locked;
         $("moduleActions").hidden = true;
+        const desktopCards = $("desktopCards");
+        desktopCards.hidden = cardsButton.hidden;
         if (cardsButton.hidden) return;
         const playing = playerTurn() && phase === "move";
         const buttons = [];
@@ -2691,7 +2692,7 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
         const expressActive = expressTurn === turn;
         cardsButton.classList.toggle("is-active", expressActive);
         cardsButton.setAttribute("aria-label", expressActive ? "Office cards · Express active" : "Office cards");
-        $("moduleCards").innerHTML = selectedModules.map(id => {
+        const cards = selectedModules.map(id => {
           const [name,description] = MODULES[id];
           const letters = (chars,mask) => chars.filter((_,i) => mask & (1 << i)).join(", ") || "none";
           let key, status;
@@ -2715,10 +2716,16 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           const icon = {complete:"✓", active:"◆", open:"○", unmet:"✕", ready:"▷", spent:"−", expired:"◷"}[key];
           const progress = id === "audit" ? "Delivered stamps: " + letters(N,stamps) + " · In cart: " + letters(N,stampMail)
             : id === "links" ? "Pairs used: " + letters(["A","B","C"],teleUsed) : "";
-          return '<div class="module-card"><div class="module-card-heading"><strong>' + name +
+          const html = '<div class="module-card"><div class="module-card-heading"><strong>' + name +
             '</strong><span class="module-status ' + key + '"><span aria-hidden="true">' + icon +
             '</span>' + status + '</span></div>' + (progress ? '<div class="module-progress">' + progress + '</div>' : '') +
             '<small>' + description + '</small></div>';
+          return { html, requirement: scenario.has(id) };
+        });
+        $("moduleCards").innerHTML = cards.map(card => card.html).join("");
+        desktopCards.innerHTML = [[true, "Requirements"], [false, "Boosts"]].map(([requirement, title]) => {
+          const content = cards.filter(card => card.requirement === requirement).map(card => card.html).join("");
+          return content ? '<section><h2>' + title + '</h2>' + content + '</section>' : "";
         }).join("");
       }
       let pendingDraft;
@@ -3382,9 +3389,6 @@ function unload(car, bit) { return car & (bit << 3) ? car & ~(bit << 3) : car & 
           (phase === "bot" ? "bot" : phase === "end" ? "end" : "");
         $("status").innerHTML =
           `<span class="phasebadge">${badge}</span><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div>`;
-        $("log").innerHTML =
-          "<strong>Recent activity</strong>" +
-          logs.map((s) => `<div>${esc(s)}</div>`).join("");
         $("lastline").textContent = logs[0] || "";
         $("fullLog").innerHTML = logs.map((s) => `<p>${esc(s)}</p>`).join("");
         maybeStartReprioritizeGuide();
